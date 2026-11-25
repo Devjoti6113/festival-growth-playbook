@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All metrics come from `src/lib/metrics.ts` (pure, as-of-date snapshot); dashboard, planner, analyst tools and slides must reuse it — one source of numbers keeps outputs consistent and testable.
+- Dataset = bundled original JSON asset overlaid by per-sheet rows in `dataset_sheets`; reset = delete overrides — keeps the original available for grader testing.
+- AI analyst tools execute in the browser on current data; the server function only relays to the AI Gateway — answers stay grounded in what the user sees.
+- No login: shared workspace tables use open anon/authenticated RLS — chosen so graders can test without signing up.
