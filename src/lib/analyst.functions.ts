@@ -17,7 +17,8 @@ Rules:
 type Item = Record<string, any>;
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const GEMINI_MODEL = "gemini-2.5-flash";
+// Tried in order; free-tier models are often briefly overloaded (503).
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"];
 
 /** Gemini rejects JSON-schema type unions like ["string","null"]; convert to single type + nullable. */
 function geminiSchema(x: any): any {
@@ -38,7 +39,8 @@ function toMessages(items: Item[], system: string) {
   for (const it of items) {
     if (it["type"] === "function_call") {
       const last = msgs[msgs.length - 1];
-      const tc = { id: it["call_id"], type: "function", function: { name: it["name"], arguments: it["arguments"] ?? "{}" } };
+      // Replay the original tool call (keeps Gemini's thought_signature in extra_content).
+      const tc = it["raw"] ?? { id: it["call_id"], type: "function", function: { name: it["name"], arguments: it["arguments"] ?? "{}" } };
       if (last?.role === "assistant" && last.tool_calls) last.tool_calls.push(tc);
       else msgs.push({ role: "assistant", content: null, tool_calls: [tc] });
     } else if (it["type"] === "function_call_output") {
@@ -64,23 +66,26 @@ export const analystStep = createServerFn({ method: "POST" })
     try {
       const system = `${INSTRUCTIONS}\n\nThe date currently selected in the app is ${data.asOf}. Today's real date is irrelevant; the dataset covers its own period.`;
       const tools = ANALYST_TOOLS.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: geminiSchema(t.parameters) } }));
-      const res = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model: GEMINI_MODEL, messages: toMessages(data.items, system), tools }),
-      });
+      const messages = toMessages(data.items, system);
+      let res!: Response;
+      for (const model of GEMINI_MODELS) {
+        res = await fetch(GEMINI_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ model, messages, tools }) });
+        if (![429, 500, 503, 404].includes(res.status)) break;
+        console.error("gemini fallback", model, res.status);
+      }
       if (!res.ok) {
         console.error("gemini error", res.status, (await res.text()).slice(0, 500));
-        const msg = res.status === 429 ? "The free Gemini limit was reached. Wait a minute and try again." : res.status === 400 || res.status === 403 ? "Gemini rejected the request. Check that the Gemini key is valid." : "The AI service could not answer this time.";
+        const msg = res.status === 429 ? "The free Gemini limit was reached. Wait a minute and try again." : res.status === 503 ? "Gemini is busy right now (free tier). Try again in a moment." : res.status === 400 || res.status === 403 ? "Gemini rejected the request. Check that the Gemini key is valid." : "The AI service could not answer this time.";
         return { output: [], calls: [], text: "", error: msg };
       }
       const json: any = await res.json();
       const m = json?.choices?.[0]?.message ?? {};
-      const calls = ((m.tool_calls ?? []) as any[]).map((c, i) => ({ call_id: String(c.id || `call_${Date.now()}_${i}`), name: String(c.function?.name), arguments: String(c.function?.arguments ?? "{}") }));
+      const rawCalls = ((m.tool_calls ?? []) as any[]).map((c, i) => ({ ...c, id: String(c.id || `call_${Date.now()}_${i}`) }));
+      const calls = rawCalls.map((c) => ({ call_id: c.id as string, name: String(c.function?.name), arguments: String(c.function?.arguments ?? "{}") }));
       const text = typeof m.content === "string" ? m.content : "";
       const output: Item[] = [
         ...(text ? [{ type: "message", role: "assistant", content: [{ type: "output_text", text }] }] : []),
-        ...calls.map((c) => ({ type: "function_call", ...c })),
+        ...calls.map((c, i) => ({ type: "function_call", ...c, raw: rawCalls[i] })),
       ];
       return { output, calls, text, error: null as string | null };
     } catch (e) {
