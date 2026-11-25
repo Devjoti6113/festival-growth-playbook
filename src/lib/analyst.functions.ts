@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { ANALYST_TOOLS } from "./analyst-tools";
 
 const INSTRUCTIONS = `You are the Growth Analyst inside the CampusFest Growth Center (attendee growth for a Bengaluru college festival; 2025 data is the fictional "CampusFest 2025" dataset).
@@ -17,35 +16,74 @@ Rules:
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Item = Record<string, any>;
 
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GEMINI_MODEL = "gemini-2.5-flash";
+
+/** Gemini rejects JSON-schema type unions like ["string","null"]; convert to single type + nullable. */
+function geminiSchema(x: any): any {
+  if (Array.isArray(x)) return x.map(geminiSchema);
+  if (!x || typeof x !== "object") return x;
+  const o: any = {};
+  for (const [k, v] of Object.entries(x)) {
+    if (k === "additionalProperties") continue;
+    if (k === "type" && Array.isArray(v)) { o.type = v.find((t) => t !== "null") ?? "string"; if (v.includes("null")) o.nullable = true; }
+    else o[k] = geminiSchema(v);
+  }
+  return o;
+}
+
+/** Conversation is kept in Responses-style items in the browser; translate to chat messages for Gemini. */
+function toMessages(items: Item[], system: string) {
+  const msgs: any[] = [{ role: "system", content: system }];
+  for (const it of items) {
+    if (it["type"] === "function_call") {
+      const last = msgs[msgs.length - 1];
+      const tc = { id: it["call_id"], type: "function", function: { name: it["name"], arguments: it["arguments"] ?? "{}" } };
+      if (last?.role === "assistant" && last.tool_calls) last.tool_calls.push(tc);
+      else msgs.push({ role: "assistant", content: null, tool_calls: [tc] });
+    } else if (it["type"] === "function_call_output") {
+      msgs.push({ role: "tool", tool_call_id: it["call_id"], content: String(it["output"]) });
+    } else if (it["type"] === "message" || it["role"]) {
+      const c = it["content"];
+      const text = typeof c === "string" ? c : Array.isArray(c) ? c.map((p: any) => p.text ?? "").join("") : "";
+      msgs.push({ role: it["role"] === "assistant" ? "assistant" : "user", content: text });
+    }
+  }
+  return msgs;
+}
+
+
 export const analystStep = createServerFn({ method: "POST" })
   .inputValidator((d: { items: Item[]; asOf: string }) => {
     if (!Array.isArray(d.items) || d.items.length > 200) throw new Error("Invalid conversation");
     return d;
   })
   .handler(async ({ data }) => {
+    const key = process.env["GEMINI_API_KEY"];
+    if (!key) return { output: [] as Item[], calls: [], text: "", error: "The Gemini key is not set up yet." as string | null };
     try {
-      const res = await generateResponse({
-        model: "openai/gpt-6-astra",
-        instructions: `${INSTRUCTIONS}\n\nThe date currently selected in the app is ${data.asOf}. Today's real date is irrelevant; the dataset covers its own period.`,
-        input: data.items as never,
-        tools: ANALYST_TOOLS as never,
-        include: ["reasoning.encrypted_content"],
+      const system = `${INSTRUCTIONS}\n\nThe date currently selected in the app is ${data.asOf}. Today's real date is irrelevant; the dataset covers its own period.`;
+      const tools = ANALYST_TOOLS.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: geminiSchema(t.parameters) } }));
+      const res = await fetch(GEMINI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model: GEMINI_MODEL, messages: toMessages(data.items, system), tools }),
       });
-      const output = (res as unknown as { output?: Item[] }).output ?? [];
-      const calls = output
-        .filter((o) => o["type"] === "function_call")
-        .map((o) => ({ call_id: String(o["call_id"]), name: String(o["name"]), arguments: String(o["arguments"] ?? "{}") }));
-      const text = output
-        .filter((o) => o["type"] === "message")
-        .flatMap((o) => ((o["content"] as Item[] | undefined) ?? []).filter((c) => c["type"] === "output_text").map((c) => String(c["text"])))
-        .join("\n");
-      return { output, calls, text, error: null as string | null };
-    } catch (e) {
-      if (e instanceof GatewayError) {
-        console.error("analyst gateway error", e.code, e.message);
-        const msg = e.code === "payment_required" ? "AI credits are used up for this workspace." : e.code === "rate_limited" ? "Too many requests right now. Wait a moment and try again." : "The AI service could not answer this time.";
+      if (!res.ok) {
+        console.error("gemini error", res.status, (await res.text()).slice(0, 500));
+        const msg = res.status === 429 ? "The free Gemini limit was reached. Wait a minute and try again." : res.status === 400 || res.status === 403 ? "Gemini rejected the request. Check that the Gemini key is valid." : "The AI service could not answer this time.";
         return { output: [], calls: [], text: "", error: msg };
       }
+      const json: any = await res.json();
+      const m = json?.choices?.[0]?.message ?? {};
+      const calls = ((m.tool_calls ?? []) as any[]).map((c, i) => ({ call_id: String(c.id || `call_${Date.now()}_${i}`), name: String(c.function?.name), arguments: String(c.function?.arguments ?? "{}") }));
+      const text = typeof m.content === "string" ? m.content : "";
+      const output: Item[] = [
+        ...(text ? [{ type: "message", role: "assistant", content: [{ type: "output_text", text }] }] : []),
+        ...calls.map((c) => ({ type: "function_call", ...c })),
+      ];
+      return { output, calls, text, error: null as string | null };
+    } catch (e) {
       console.error("analyst error", e);
       return { output: [], calls: [], text: "", error: "The AI analyst hit an unexpected error." };
     }

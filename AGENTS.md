@@ -32,5 +32,5 @@ use the editor.
 ## Project rules
 - All metrics come from `src/lib/metrics.ts` (pure, as-of-date snapshot); dashboard, planner, analyst tools and slides must reuse it — one source of numbers keeps outputs consistent and testable.
 - Dataset = bundled original JSON asset overlaid by per-sheet rows in `dataset_sheets`; reset = delete overrides — keeps the original available for grader testing.
-- AI analyst tools execute in the browser on current data; the server function only relays to the AI Gateway — answers stay grounded in what the user sees.
+- AI analyst tools execute in the browser on current data; the server function only relays to Google Gemini (OpenAI-compatible endpoint, GEMINI_API_KEY secret) — answers stay grounded in what the user sees.
 - No login: shared workspace tables have no browser access (RLS on, no policies); all reads/writes go through validated server functions in `src/lib/workspace.functions.ts` — keeps grader access open without exposing tables.
