@@ -1,0 +1,15 @@
+DROP POLICY IF EXISTS "shared workspace delete sheets" ON public.dataset_sheets;
+DROP POLICY IF EXISTS "shared workspace read sheets" ON public.dataset_sheets;
+DROP POLICY IF EXISTS "shared workspace update sheets" ON public.dataset_sheets;
+DROP POLICY IF EXISTS "shared workspace write sheets" ON public.dataset_sheets;
+DROP POLICY IF EXISTS "shared workspace delete tasks" ON public.tasks;
+DROP POLICY IF EXISTS "shared workspace read tasks" ON public.tasks;
+DROP POLICY IF EXISTS "shared workspace update tasks" ON public.tasks;
+DROP POLICY IF EXISTS "shared workspace write tasks" ON public.tasks;
+DROP POLICY IF EXISTS "shared workspace read settings" ON public.app_settings;
+DROP POLICY IF EXISTS "shared workspace update settings" ON public.app_settings;
+DROP POLICY IF EXISTS "shared workspace write settings" ON public.app_settings;
+DROP POLICY IF EXISTS "shared workspace read log" ON public.change_log;
+DROP POLICY IF EXISTS "shared workspace write log" ON public.change_log;
+REVOKE ALL ON public.dataset_sheets, public.tasks, public.app_settings, public.change_log FROM anon, authenticated;
+GRANT ALL ON public.dataset_sheets, public.tasks, public.app_settings, public.change_log TO service_role;

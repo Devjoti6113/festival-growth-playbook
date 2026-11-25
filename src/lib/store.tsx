@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import { getWorkspace, saveSheets, resetSheets, saveSettingsFn, createTaskFn, updateTaskFn, deleteTaskFn } from "./workspace.functions";
 import originalAsset from "@/assets/campusfest-2025-original.json.asset.json";
 import type { Dataset, SheetKey } from "./data/types";
 import { SHEET_KEYS, SHEET_LABELS } from "./data/types";
@@ -30,11 +29,8 @@ async function loadOriginal(): Promise<Dataset> {
 }
 
 async function loadDataset(): Promise<{ dataset: Dataset; overridden: { sheet: SheetKey; source: string; updated_at: string }[] }> {
-  const [orig, rows] = await Promise.all([
-    loadOriginal(),
-    supabase.from("dataset_sheets").select("sheet, rows, source, updated_at"),
-  ]);
-  if (rows.error) throw rows.error;
+  const [orig, ws] = await Promise.all([loadOriginal(), getWorkspace()]);
+  const rows = { data: ws.sheets as { sheet: string; rows: unknown; source: string; updated_at: string }[] };
   const ds: Dataset = { ...orig };
   const overridden: { sheet: SheetKey; source: string; updated_at: string }[] = [];
   for (const r of rows.data ?? []) {
@@ -48,8 +44,7 @@ async function loadDataset(): Promise<{ dataset: Dataset; overridden: { sheet: S
 
 type Settings = { thresholds: Thresholds; plan: PlanSettings };
 async function loadSettings(): Promise<Settings> {
-  const { data, error } = await supabase.from("app_settings").select("thresholds, plan").eq("id", 1).maybeSingle();
-  if (error) throw error;
+  const data = (await getWorkspace()).settings as { thresholds?: unknown; plan?: unknown } | null;
   const th = (data?.thresholds ?? {}) as Partial<Thresholds>;
   const pl = (data?.plan ?? {}) as Partial<PlanSettings>;
   return {
@@ -59,14 +54,9 @@ async function loadSettings(): Promise<Settings> {
 }
 
 async function loadTasks(): Promise<Task[]> {
-  const { data, error } = await supabase.from("tasks").select("*").order("due_date", { ascending: true, nullsFirst: false });
-  if (error) throw error;
-  return data as Task[];
+  return (await getWorkspace()).tasks as Task[];
 }
 
-export async function logChange(action: string, detail: string) {
-  await supabase.from("change_log").insert({ action, detail });
-}
 
 type Ctx = {
   dataset: Dataset;
@@ -103,26 +93,20 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
   const invalidateData = useCallback(() => qc.invalidateQueries({ queryKey: ["dataset"] }), [qc]);
 
   const saveSheet = useCallback(async (k: SheetKey, rows: unknown, note: string) => {
-    const { error } = await supabase.from("dataset_sheets").upsert({ sheet: k, rows: rows as Json, source: "edit", updated_at: new Date().toISOString() });
-    if (error) throw error;
-    await logChange(`Edited ${SHEET_LABELS[k]}`, note);
+    await saveSheets({ data: { sheets: { [k]: rows }, source: "edit", action: `Edited ${SHEET_LABELS[k]}`, note } });
     await invalidateData();
   }, [invalidateData]);
 
   const replaceAll = useCallback(async (d: Dataset, note: string) => {
-    for (const k of SHEET_KEYS) {
-      const { error } = await supabase.from("dataset_sheets").upsert({ sheet: k, rows: d[k] as unknown as Json, source: "upload", updated_at: new Date().toISOString() });
-      if (error) throw new Error(`Saving ${SHEET_LABELS[k]} failed: ${error.message}`);
-    }
-    await logChange("Uploaded dataset", note);
+    const sheets: Record<string, unknown> = {};
+    for (const k of SHEET_KEYS) sheets[k] = d[k];
+    await saveSheets({ data: { sheets, source: "upload", action: "Uploaded dataset", note } });
     setAsOf(null);
     await invalidateData();
   }, [invalidateData]);
 
   const resetAll = useCallback(async () => {
-    const { error } = await supabase.from("dataset_sheets").delete().neq("sheet", "");
-    if (error) throw error;
-    await logChange("Reset dataset", "Restored the original CampusFest 2025 file");
+    await resetSheets();
     setAsOf(null);
     await invalidateData();
   }, [invalidateData]);
@@ -131,26 +115,22 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
     mutationFn: async (s: Partial<Settings>) => {
       const cur = st.data ?? { thresholds: DEFAULT_THRESHOLDS, plan: DEFAULT_PLAN };
       const next = { ...cur, ...s };
-      const { error } = await supabase.from("app_settings").upsert({ id: 1, thresholds: next.thresholds as unknown as Json, plan: next.plan as unknown as Json, updated_at: new Date().toISOString() });
-      if (error) throw error;
+      await saveSettingsFn({ data: { thresholds: next.thresholds, plan: next.plan } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
   });
 
   const createTask = useCallback(async (t: TaskInput) => {
-    const { data, error } = await supabase.from("tasks").insert(t).select("*").single();
-    if (error) throw error;
+    const data = await createTaskFn({ data: t as Record<string, unknown> });
     await qc.invalidateQueries({ queryKey: ["tasks"] });
     return data as Task;
   }, [qc]);
   const updateTask = useCallback(async (id: string, t: Partial<TaskInput>) => {
-    const { error } = await supabase.from("tasks").update({ ...t, updated_at: new Date().toISOString() }).eq("id", id);
-    if (error) throw error;
+    await updateTaskFn({ data: { id, patch: t as Record<string, unknown> } });
     await qc.invalidateQueries({ queryKey: ["tasks"] });
   }, [qc]);
   const deleteTask = useCallback(async (id: string) => {
-    const { error } = await supabase.from("tasks").delete().eq("id", id);
-    if (error) throw error;
+    await deleteTaskFn({ data: { id } });
     await qc.invalidateQueries({ queryKey: ["tasks"] });
   }, [qc]);
 
