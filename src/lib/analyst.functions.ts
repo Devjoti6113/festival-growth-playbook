@@ -14,7 +14,8 @@ Rules:
 - When recommending action, tie it to the scale/change/stop flags and thresholds, and offer to create a task. Use propose_task only when the user wants an action tracked; the task is created only after the user confirms.
 - Be concise: lead with the answer in 1-2 sentences, then a short table or bullets. Use ₹ and Indian digit grouping. Mention the as-of date used.`;
 
-type Item = Record<string, unknown>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Item = Record<string, any>;
 
 export const analystStep = createServerFn({ method: "POST" })
   .inputValidator((d: { items: Item[]; asOf: string }) => {
