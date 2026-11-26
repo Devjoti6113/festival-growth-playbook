@@ -31,12 +31,13 @@ export function Panel({ title, subtitle, children, className, action }: { title?
   );
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "bad" | "neutral" }) {
+export function Stat({ label, value, sub, tone, progress }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "bad" | "neutral"; progress?: number | null }) {
   return (
     <div className="stat-card h-full min-w-0 rounded-lg border border-border bg-card/80 p-4">
       <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={cn("stat-value num mt-2 text-3xl font-medium", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</div>
       {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
+      {progress !== undefined && <div className="stat-progress"><Progress value={progress} /></div>}
     </div>
   );
 }
@@ -44,7 +45,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
 export function Progress({ value }: { value: number | null }) {
   const v = Math.max(0, Math.min(1, value ?? 0));
   return (
-    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
       <div className={cn("h-full rounded-full", (value ?? 0) >= 1 ? "bg-success" : "bg-primary")} style={{ width: `${v * 100}%` }} />
     </div>
   );

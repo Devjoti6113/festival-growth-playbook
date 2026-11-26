@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, Responsiv
 import { useData } from "@/lib/store";
 import { weeklySeries } from "@/lib/metrics";
 import { inr, int, pct, fmtDate } from "@/lib/format";
-import { FlagBadge, PageHeader, Panel, Progress, Stat, Tag } from "@/components/app/bits";
+import { FlagBadge, PageHeader, Panel, Stat, Tag } from "@/components/app/bits";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,10 +64,10 @@ function Overview() {
       </PageHeader>
 
       <div className="overview-stats grid gap-4">
-        <div><Stat label="Unique attendees" value={int(g.attended.actual)} sub={<>Goal {int(g.attended.goal)} · {pct(g.attended.pct, 0)} · incl. {int(s.walkIns)} walk-ins</>} tone={g.attended.pct !== null && g.attended.pct >= 1 ? "good" : undefined} /><Progress value={g.attended.pct} /></div>
-        <div><Stat label="Registered people" value={int(g.registered.actual)} sub={<>Goal {int(g.registered.goal)} · {pct(g.registered.pct, 0)}</>} /><Progress value={g.registered.pct} /></div>
-        <div><Stat label="Identified people" value={int(g.identified.actual)} sub={<>Goal {int(g.identified.goal)} · {pct(g.identified.pct, 0)}</>} /><Progress value={g.identified.pct} /></div>
-        <div><Stat label="Marketing spend" value={inr(g.budget.spent)} sub={<>Budget {inr(g.budget.budget)} · {pct(g.budget.pct, 0)} used</>} tone={g.budget.pct !== null && g.budget.pct > 1 ? "bad" : undefined} /><Progress value={g.budget.pct} /></div>
+        <Stat label="Unique attendees" value={int(g.attended.actual)} sub={<>Goal {int(g.attended.goal)} · {pct(g.attended.pct, 0)} · incl. {int(s.walkIns)} walk-ins</>} tone={g.attended.pct !== null && g.attended.pct >= 1 ? "good" : undefined} progress={g.attended.pct} />
+        <Stat label="Registered people" value={int(g.registered.actual)} sub={<>Goal {int(g.registered.goal)} · {pct(g.registered.pct, 0)}</>} progress={g.registered.pct} />
+        <Stat label="Identified people" value={int(g.identified.actual)} sub={<>Goal {int(g.identified.goal)} · {pct(g.identified.pct, 0)}</>} progress={g.identified.pct} />
+        <Stat label="Marketing spend" value={inr(g.budget.spent)} sub={<>Budget {inr(g.budget.budget)} · {pct(g.budget.pct, 0)} used</>} tone={g.budget.pct !== null && g.budget.pct > 1 ? "bad" : undefined} progress={g.budget.pct} />
       </div>
 
       <div className="overview-funnel grid gap-6">
@@ -77,12 +77,13 @@ function Overview() {
               const prev = funnel[i - 1];
               const conv = prev && i >= 3 ? f.value / Math.max(prev.value, 1) : null;
               return (
-                <div key={f.stage} className="grid grid-cols-[minmax(90px,9rem)_minmax(32px,1fr)_6.5rem] items-center gap-3 text-sm">
+                <div key={f.stage} className="grid grid-cols-[minmax(90px,9rem)_minmax(32px,1fr)_4.5rem_3.25rem] items-center gap-3 text-sm">
                   <div className="text-muted-foreground">{f.stage}</div>
                   <div className="h-6 rounded bg-muted">
                     <div className={`h-6 rounded ${i < 2 ? "bg-info/60" : "bg-primary/80"}`} style={{ width: `${(f.value / max) * 100}%` }} />
                   </div>
-                  <div className="num text-right">{int(f.value)}{conv !== null && <span className="ml-1 text-[11px] text-muted-foreground">{pct(conv, 0)}</span>}</div>
+                  <div className="num text-right">{int(f.value)}</div>
+                  <div className="num text-right text-[11px] text-muted-foreground">{conv !== null ? pct(conv, 0) : ""}</div>
                 </div>
               );
             })}

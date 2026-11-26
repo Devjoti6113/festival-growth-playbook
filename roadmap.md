@@ -3,6 +3,7 @@
 ## Professional appearance
 - [x] Apply Times New Roman and light cream surface variations; verified at 390px, 857px and 1440px.
 - [x] Apply a light-first professional palette and a saved light/dark switch; verified both on desktop (1280px) and mobile (390px), with the choice surviving a reload.
+- [x] Put every number in a column on one shared edge: funnel counts and their conversion percentages each get their own right-aligned column, the diagnose cancelled count is split from its percentage, and each metric card's progress bar sits inside the card border. Verified at 951px, 390px and 1280px.
 
 ## Chat math display
 - [x] Render inline and block math in the shared analyst, including existing saved replies; verified the screenshot's `Historical CPA $\neq$ Marginal CPA`, fractions and scrollable narrow-screen formulas at 783px and 390px. Saved text unchanged; 12 related regression checks pass.

@@ -67,7 +67,7 @@ function Diagnose() {
                   <td className="num px-2 py-2.5 text-right">{pct(b?.blended)}</td>
                   <td className={`num px-2 py-2.5 text-right ${(b?.gapPct ?? 0) < 0 ? "text-destructive" : "text-success"}`}>{b?.gapPct === null || b?.gapPct === undefined ? "—" : pct(b.gapPct, 0)}</td>
                   <td className="num px-2 py-2.5 text-right">{int(ns)}</td>
-                  <td className="num px-2 py-2.5 text-right">{int(c.funnel.cancelled)} <span className="text-xs text-muted-foreground">({pct(c.funnel.registered ? c.funnel.cancelled / c.funnel.registered : null, 0)})</span></td>
+                  <td className="px-2 py-2.5"><div className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-baseline gap-1"><span className="num text-right">{int(c.funnel.cancelled)}</span><span className="num text-right text-xs text-muted-foreground">({pct(c.funnel.registered ? c.funnel.cancelled / c.funnel.registered : null, 0)})</span></div></td>
                   <td className="num px-2 py-2.5 text-right">{int(c.funnel.optOuts)}</td>
                   <td className="num px-2 py-2.5 text-right">{inr(c.rates.costPerAttendee)}</td>
                   <td className="py-2.5"><FlagBadge flag={c.flag} /></td>

@@ -240,6 +240,7 @@ body:has(.workspace-shell[data-nav="collapsed"]) .layout-menu-only { display: no
 /* Each stat card is its own size container, so its big number shrinks with the card instead of spilling out. */
 .stat-card { display: flex; flex-direction: column; container-type: inline-size; }
 .stat-card > :last-child { margin-top: auto; padding-top: 0.25rem; }
+.stat-card > .stat-progress { padding-top: 0.75rem; }
 .stat-value { font-size: clamp(1.05rem, 12cqi, 1.75rem); line-height: 1.2; overflow-wrap: anywhere; }
 .overview-stats { grid-template-columns: minmax(0, 1fr); }
 .overview-stats > div { display: flex; min-width: 0; flex-direction: column; }
