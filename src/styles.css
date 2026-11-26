@@ -6,8 +6,9 @@
  *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
  */
 @import "tailwindcss" source(none);
-@source "../src";
 @import "tw-animate-css";
+@import "katex/dist/katex.min.css";
+@source "../src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -152,6 +153,9 @@
 .prose-analyst th { white-space: nowrap; }
 .prose-analyst th { background: var(--muted); }
 .prose-analyst code { font-family: var(--font-mono); font-size: 0.75rem; background: var(--muted); padding: 0 0.2rem; border-radius: 3px; }
+.prose-analyst .katex { font-size: 1em; }
+.prose-analyst .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; margin: 0.6rem 0; }
+.prose-analyst .katex-display > .katex { text-align: left; }
 
 /* ---------- Workspace frame: navigation | page | analyst ----------
  * One grid owns the frame. Widths come from --nav-width / --analyst-width (saved preferences).

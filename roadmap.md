@@ -1,5 +1,8 @@
 # CampusFest submission audit
 
+## Chat math display
+- [x] Render inline and block math in the shared analyst, including existing saved replies; verified the screenshot's `Historical CPA $\neq$ Marginal CPA`, fractions and scrollable narrow-screen formulas at 783px and 390px. Saved text unchanged; 12 related regression checks pass.
+
 ## Analyst limitations corrections
 - [x] Use current record dates and model settings when explaining limitations.
 - [x] Support clearly labelled new-audience and reallocation scenarios without claiming execution or causal proof.

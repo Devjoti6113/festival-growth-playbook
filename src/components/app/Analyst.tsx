@@ -1,6 +1,8 @@
 import { useRef, useState, useEffect, type ComponentType } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeftRight, Bot, Brain, Calculator, Check, ChevronRight, Database, FileSearch, LineChart, ListChecks, Loader2, PenLine, Send, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
@@ -327,7 +329,7 @@ export function Analyst({ visible = true }: { visible?: boolean }) {
                 </details>
               )}
               {m.role === "assistant" ? (
-                <div className={`prose-analyst ${m.error ? "text-destructive" : ""}`}><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown></div>
+                <div className={`prose-analyst ${m.error ? "text-destructive" : ""}`}><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { trust: false }]]}>{m.text}</ReactMarkdown></div>
               ) : m.text}
               {verdict && (
                 <div data-testid="analyst-audit" className={`mt-2 flex items-start gap-1.5 text-[11px] ${verdict.ok ? "text-muted-foreground" : "text-destructive"}`}>

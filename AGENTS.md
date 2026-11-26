@@ -44,3 +44,4 @@ use the editor.
 - Keep layout preferences browser-local, validated after hydration, and versioned in the storage key when defaults change meaning.
 - Keep the first-visit tour dismissible and replayable through workspace controls — onboarding must never block grader access.
 - Keep numeric-example scope sentence-local in the analyst evidence audit, and derive limitation dates/model values from the current brief; labelled scenario inputs are not historical evidence — this prevents false alarms without weakening factual checks.
+- Render analyst math through remark-math and untrusted-mode KaTeX in the shared Markdown view, with local fonts/styles and scrollable block formulas; keep saved text untouched — this fixes old and new replies without altering evidence or calculations.
