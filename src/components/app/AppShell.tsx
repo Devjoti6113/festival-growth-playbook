@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Analyst } from "./Analyst";
+import { ThemeToggle } from "./ThemeToggle";
 import { DEFAULT_PREFERENCES, LIMITS, ResizeHandle, WelcomeTour, WorkspaceControls, useWorkspacePreferences, type WorkspacePreferences } from "./WorkspaceControls";
 
 const NAV = [
@@ -98,6 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <ThemeToggle />
             <WorkspaceControls preferences={preferences} onChange={setPreferences} onTour={() => setTourReplay((v) => v + 1)} />
             <Button aria-label={open ? "Hide analyst" : "Ask the analyst"} aria-expanded={open} size="sm" variant={open ? "secondary" : "default"}
               onClick={() => { revealAnalyst.current = !open; setOpen(!open); }}>

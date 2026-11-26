@@ -2,7 +2,7 @@
 
 ## Professional appearance
 - [x] Apply Times New Roman and light cream surface variations; verified at 390px, 857px and 1440px.
-- [ ] Apply a light-first professional palette and a saved light/dark switch; verify both on desktop and mobile.
+- [x] Apply a light-first professional palette and a saved light/dark switch; verified both on desktop (1280px) and mobile (390px), with the choice surviving a reload.
 
 ## Chat math display
 - [x] Render inline and block math in the shared analyst, including existing saved replies; verified the screenshot's `Historical CPA $\neq$ Marginal CPA`, fractions and scrollable narrow-screen formulas at 783px and 390px. Saved text unchanged; 12 related regression checks pass.
