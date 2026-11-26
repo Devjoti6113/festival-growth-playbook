@@ -1,6 +1,7 @@
 # CampusFest submission audit
 
 ## Professional appearance
+- [x] Apply Times New Roman and light cream surface variations; verified at 390px, 857px and 1440px.
 - [ ] Apply a light-first professional palette and a saved light/dark switch; verify both on desktop and mobile.
 
 ## Chat math display
