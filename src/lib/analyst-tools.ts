@@ -171,7 +171,7 @@ export function executeTool(name: string, args: Record<string, unknown>, ctx: To
       const res = runPlan(s, p);
       const out: Record<string, unknown> = {
         based_on: `full dataset to ${ctx.dataset.event.history_end}`,
-        assumptions: { budget: p.budget, capacity_per_day: p.capacityPerDay, elasticity_base: p.elasticityBase, elasticity_stretch: p.elasticityStretch, max_scale_vs_last_spend: p.maxScale, min_scale: p.minScale, ideas: p.ideas, curve: "attendees = last_attendees × (new_spend / last_spend)^elasticity — ASSUMPTION, not observed" },
+        assumptions: { budget: p.budget, capacity_per_day: p.capacityPerDay, elasticity_base: p.elasticityBase, elasticity_stretch: p.elasticityStretch, max_scale_vs_last_spend: p.maxScale, min_scale: p.minScale, show_up_assumption: p.showUpAssumption, show_up_assumption_usage: "Pre-event projection only; this full-history allocation model uses observed attendance and observed show-up for idea calculations.", ideas: p.ideas, curve: "attendees = last_attendees × (new_spend / last_spend)^elasticity — ASSUMPTION, not observed" },
         same_mix_spend: r(res.sameMix.spend, 0), base_spend: r(res.base.spend, 0), stretch_spend: r(res.stretch.spend, 0),
         same_mix_attendees: r(res.sameMix.attendees, 0), base_attendees: r(res.base.attendees, 0), stretch_attendees: r(res.stretch.attendees, 0),
         walk_ins_held_constant: res.walkIns,

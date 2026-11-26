@@ -86,6 +86,8 @@ function sentenceAround(line: string, at: number): string {
   let end = line.length;
   const breaks = /[.!?;](?=\s)|\s[—–]\s|\|/g;
   for (let m = breaks.exec(line); m; m = breaks.exec(line)) {
+    // The period in an example marker is not a sentence boundary: keep its scope on the amount.
+    if (m[0] === "." && /\b(?:e\.g|i\.e)$/i.test(line.slice(0, m.index))) continue;
     if (m.index < at) start = m.index + m[0].length;
     else { end = m.index; break; }
   }
@@ -211,7 +213,7 @@ function derivable(f: Figure, known: number[]): boolean {
   return false;
 }
 
-const ASSUMPTION = /\b(assum\w*|hypothe\w*|suppos\w*|let'?s say|say,|illustrat\w*|for example|for instance|e\.g\.|what[- ]if|scenario|if (?:we|you|the|it|this|that|they|a|an|each|every|only|just|show-up|spend|budget)\b|would (?:need|have|take|require|mean)|needs? to (?:be agreed|reach|hit)|to be agreed|needs? agreement|agree on|target of|aim(?:ing)? for|benchmark\w*|rule of thumb|typical\w*|usually|generally|industry|general knowledge|placeholder|not (?:in|from) the data|unverified|untested|estimate\w*|guess\w*|proposed|suggested|could (?:be|add|reach|bring)|might (?:be|add|reach|bring)|test (?:with|budget|of)|cap of|pilot)\b/i;
+const ASSUMPTION = /\b(assum\w*|hypothe\w*|suppos\w*|let'?s say|say,|illustrat\w*|for example|for instance|e\.g|what[- ]if|scenario|if (?:we|you|the|it|this|that|they|a|an|each|every|only|just|show-up|spend|budget)\b|would (?:need|have|take|require|mean)|needs? to (?:be agreed|reach|hit)|to be agreed|needs? agreement|agree on|target of|aim(?:ing)? for|benchmark\w*|rule of thumb|typical\w*|usually|generally|industry|general knowledge|placeholder|not (?:in|from) the data|unverified|untested|estimate\w*|guess\w*|proposed|suggested|could (?:be|add|reach|bring)|might (?:be|add|reach|bring)|test (?:with|budget|of)|cap of|pilot)\b/i;
 
 /** Campaigns named in the snapshot. */
 export function campaignsIn(facts: Fact[]): { id: string; name: string }[] {

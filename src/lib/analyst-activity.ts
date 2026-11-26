@@ -15,7 +15,7 @@ const SOURCES: Record<string, string> = {
   get_weekly_trend: "Daily Marketing, People, Registrations",
   get_data_quality: "every worksheet (duplicates, excluded people, check-in status, vendor credits)",
   get_tasks: "the task list",
-  run_plan: "the full 2025 record and the saved planner settings",
+  run_plan: "the full currently loaded workbook and the saved planner settings",
 };
 export const WORKSPACE_SOURCES = "Worksheets: Event, Targets, Campaigns, Daily Marketing, People, Interest and Engagement, Registrations, Registration History, Check-ins · plus decision thresholds, planner settings and tasks";
 

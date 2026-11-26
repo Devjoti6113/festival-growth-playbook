@@ -193,6 +193,10 @@ Available tools: overview, campaign comparison, weekly trend, data quality, task
 
 The prompt requires evidence versus assumption versus recommendation, concise formulas, correct treatment of anonymous events, and explicit insufficiency for unsupported demographics, colleges, causality, revenue, or dates outside the data. Task proposals require user confirmation. The interface exposes tool names, arguments, and returned values for inspection.
 
+Missing historical evidence does not prevent exploring new audiences or campaigns: the analyst can propose explicitly labelled simulated funnel inputs, calculate conditional contributions and sensitivity, and recommend validation experiments. Named-channel transfers are separate illustrative calculations, not changes applied by the planner or executed campaigns. Limitation dates, model inputs and forecasts describe the currently loaded workbook/settings rather than fixed original values. Example markers such as `e.g.` keep a hypothetical amount labelled as an assumption within its sentence; unsupported factual amounts are still flagged.
+
+**Latest limitations-correction verification (26 November 2026):** all 58 tests across nine files passed, including the ₹15,000 example versus an unsupported actual transfer, sentence-local assumption scope, simulated-input arithmetic, and updated record/model settings. Real limitations and new-campaign questions were attempted in the browser, but Gemini returned a free-tier quota error for both; the updated model-generated wording has not yet been verified live.
+
 A live tested answer after the +₹1,000 workbook edit correctly reported ₹2,75,000, ₹25,000 remaining, ₹98.21/registration, and ₹134.15/attendee. This was an external AI call, not a hardcoded response.
 
 **Guardrails added on top of the prompt (code, not model goodwill):**
@@ -283,6 +287,6 @@ No external strategy template was used. No AI provider output is treated as a so
 2. Attribution uses recorded registration/first-touch fields; it does not prove incrementality or de-duplicate cross-channel influence beyond person IDs.
 3. No login and no shared server data: uploads, edits, settings, and tasks live in each visitor's browser. That keeps grader access open and safe, but work does not sync across people or devices and is lost if browser data is cleared. A real team deployment would add sign-in and per-team storage.
 4. Gemini free-tier quotas and service availability can interrupt chat. A 20-second timeout and clear error prevent indefinite waiting; local analytics are unaffected.
-5. The workbook lacks city-market size, college names, demographics, ticket/sponsor revenue, and causal holdouts. The analyst should say those cannot be answered.
+5. The original workbook lacks city-market size, college names, demographics, ticket/sponsor revenue, and causal holdouts. These cannot be established as facts from that workbook; the analyst can explore clearly labelled assumptions or simulated scenarios and explain what evidence would validate them.
 6. The model holds walk-ins constant and uses observed peak-day share for capacity; changed event-day patterns require recalculation from new check-ins.
 7. Reach equivalents use blended conversion rates and are not a guarantee of platform delivery.

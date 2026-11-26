@@ -1,5 +1,11 @@
 # CampusFest submission audit
 
+## Analyst limitations corrections
+- [x] Use current record dates and model settings when explaining limitations.
+- [x] Support clearly labelled new-audience and reallocation scenarios without claiming execution or causal proof.
+- [x] Fix the hypothetical ₹15,000 false alarm while preserving checks on unsupported factual amounts; all 58 regression tests pass.
+- [ ] Verify the corrected wording with real Gemini answers: attempted both limitations and new-campaign scenario questions, but Gemini returned its free-tier quota error; retry when quota is available.
+
 - [x] Audit metric, planning, analyst, persistence, and upload paths against changed data.
 - [x] Add regression tests for counting rules, as-of dates, changed values, and capacity.
 - [x] Finish Diagnose, Planner, Strategy, Tasks, and Data pages.

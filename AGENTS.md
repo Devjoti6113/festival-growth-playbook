@@ -43,3 +43,4 @@ use the editor.
 - Chat updates scroll only the transcript element; no page-level scrolling (`scrollIntoView`, `window.scrollTo`) from the analyst — it made every page open scrolled to the chat.
 - Keep layout preferences browser-local, validated after hydration, and versioned in the storage key when defaults change meaning.
 - Keep the first-visit tour dismissible and replayable through workspace controls — onboarding must never block grader access.
+- Keep numeric-example scope sentence-local in the analyst evidence audit, and derive limitation dates/model values from the current brief; labelled scenario inputs are not historical evidence — this prevents false alarms without weakening factual checks.

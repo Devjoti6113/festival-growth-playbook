@@ -75,4 +75,8 @@ describe("analyst tools and arithmetic", () => {
     expect(out.proposal?.title).toBe("Audit");
     expect(out.result).toMatchObject({ status: "awaiting_user_confirmation" });
   });
+  it("returns the loaded record end and configured assumptions for planning limitations", () => {
+    const out = executeTool("run_plan", { budget: null, capacity_per_day: null, include_capacity_sweep: false }, { ...ctx, dataset: { ...original, event: { ...original.event, history_end: "2025-04-30" } }, plan: { ...DEFAULT_PLAN, elasticityBase: 0.6, showUpAssumption: 0.75 } }).result;
+    expect(out).toMatchObject({ based_on: "full dataset to 2025-04-30", assumptions: { elasticity_base: 0.6, show_up_assumption: 0.75 } });
+  });
 });
