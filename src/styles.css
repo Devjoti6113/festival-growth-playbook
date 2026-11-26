@@ -147,3 +147,47 @@
 .prose-analyst th, .prose-analyst td { border: 1px solid var(--border); padding: 0.25rem 0.4rem; text-align: left; }
 .prose-analyst th { background: var(--muted); }
 .prose-analyst code { font-family: var(--font-mono); font-size: 0.75rem; background: var(--muted); padding: 0 0.2rem; border-radius: 3px; }
+
+.workspace-shell { container-type: inline-size; }
+.workspace-content { container-type: inline-size; }
+.overview-stats { grid-template-columns: minmax(0, 1fr); }
+.overview-stats > div { display: flex; min-width: 0; flex-direction: column; }
+.stat-value { overflow-wrap: anywhere; }
+.stat-value { font-size: 1.65rem; }
+.analyst-panel { overflow-wrap: anywhere; }
+.analyst-panel > div, .analyst-panel .overflow-y-auto { min-height: 0; }
+.stat-card { display: flex; flex-direction: column; }
+.stat-card > :last-child { margin-top: auto; padding-top: 0.25rem; }
+.campaign-summary th { letter-spacing: 0; }
+.campaign-summary { table-layout: auto; }
+.panel-resizer { width: 8px; touch-action: none; cursor: col-resize; }
+.panel-resizer::after { content: ""; position: absolute; inset: 0 3px; background: var(--border); }
+.panel-resizer:hover::after, .panel-resizer:focus-visible::after { background: var(--primary); }
+.panel-resizer:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tour-highlight { outline: 2px solid var(--primary); outline-offset: -2px; }
+.welcome-tour { max-height: calc(100dvh - 32px); overflow-y: auto; }
+@container (min-width: 680px) {
+  .overview-funnel { grid-template-columns: 3fr 2fr; }
+}
+@container (min-width: 500px) {
+  .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 1040px) {
+  .overview-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (min-width: 1000px) {
+  .campaign-glance { grid-template-columns: minmax(0, 1fr) minmax(440px, 1fr); }
+}
+@media (min-width: 1360px) {
+  .workspace-body { flex-direction: row; }
+  .analyst-panel { position: sticky; top: 64px; width: var(--analyst-width); height: calc(100dvh - 64px); border-top: 0; border-left: 1px solid var(--border); }
+  .analyst-resizer { display: block; }
+}
+@media (max-width: 480px) {
+  .workspace-header { padding-inline: 12px; }
+  .workspace-header label { width: 100%; font-size: 0.7rem; }
+  .workspace-content { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}

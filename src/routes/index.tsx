@@ -58,26 +58,26 @@ function Overview() {
 
   const g = s.goals;
   return (
-    <div className="space-y-6">
+    <div data-tour="overview" className="space-y-6">
       <PageHeader eyebrow={`${s.eventName} · as of ${fmtDate(asOf)}`} title="Attendee growth overview">
         <Tag tone="primary">{s.target?.target_version ?? "No target"}</Tag>
       </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overview-stats grid gap-4">
         <div><Stat label="Unique attendees" value={int(g.attended.actual)} sub={<>Goal {int(g.attended.goal)} · {pct(g.attended.pct, 0)} · incl. {int(s.walkIns)} walk-ins</>} tone={g.attended.pct !== null && g.attended.pct >= 1 ? "good" : undefined} /><Progress value={g.attended.pct} /></div>
         <div><Stat label="Registered people" value={int(g.registered.actual)} sub={<>Goal {int(g.registered.goal)} · {pct(g.registered.pct, 0)}</>} /><Progress value={g.registered.pct} /></div>
         <div><Stat label="Identified people" value={int(g.identified.actual)} sub={<>Goal {int(g.identified.goal)} · {pct(g.identified.pct, 0)}</>} /><Progress value={g.identified.pct} /></div>
         <div><Stat label="Marketing spend" value={inr(g.budget.spent)} sub={<>Budget {inr(g.budget.budget)} · {pct(g.budget.pct, 0)} used</>} tone={g.budget.pct !== null && g.budget.pct > 1 ? "bad" : undefined} /><Progress value={g.budget.pct} /></div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-5">
-        <Panel title="Funnel" subtitle="Top two rows are anonymous platform events, not people. Below are distinct external people." className="xl:col-span-3">
+      <div className="overview-funnel grid gap-6">
+        <Panel title="Funnel" subtitle="Top two rows are anonymous platform events, not people. Below are distinct external people." className="min-w-0">
           <div className="space-y-2.5">
             {funnel.map((f, i) => {
               const prev = funnel[i - 1];
               const conv = prev && i >= 3 ? f.value / Math.max(prev.value, 1) : null;
               return (
-                <div key={f.stage} className="grid grid-cols-[150px_1fr_90px] items-center gap-3 text-sm">
+                <div key={f.stage} className="grid grid-cols-[minmax(90px,1fr)_minmax(32px,1fr)_auto] items-center gap-3 text-sm">
                   <div className="text-muted-foreground">{f.stage}</div>
                   <div className="h-6 rounded bg-muted">
                     <div className={`h-6 rounded ${i < 2 ? "bg-info/60" : "bg-primary/80"}`} style={{ width: `${(f.value / max) * 100}%` }} />
@@ -95,7 +95,7 @@ function Overview() {
           </div>
         </Panel>
 
-        <Panel title={s.eventStarted ? "Event days" : "Projection to event"} className="xl:col-span-2"
+        <Panel title={s.eventStarted ? "Event days" : "Projection to event"} className="min-w-0"
           subtitle={s.eventStarted ? "Distinct verified external visitors per day" : "Recent pace × days left; show-up rate is an assumption you can change in the Planner"}>
           {s.eventStarted ? (
             <div className="space-y-3">
@@ -133,7 +133,7 @@ function Overview() {
       </Panel>
 
       <Panel title="Campaigns at a glance" action={<Link to="/campaigns" className="text-xs text-primary hover:underline">Open campaigns →</Link>}>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="campaign-glance grid min-w-0 gap-6">
           <div className="h-64">
             <ResponsiveContainer>
               <BarChart data={s.campaigns.map((c) => ({ name: c.campaign_name, spend: (c.shareOfSpend ?? 0) * 100, attendees: (c.shareOfAttendees ?? 0) * 100 }))} layout="vertical" margin={{ left: 40 }}>
@@ -146,19 +146,19 @@ function Overview() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted-foreground"><th className="pb-2">Campaign</th><th className="pb-2 text-right">Cost/att.</th><th className="pb-2 text-right">Attended</th><th className="pb-2 text-right">Flag</th></tr></thead>
+          <div className="min-w-0 overflow-x-auto"><table className="campaign-summary w-full min-w-[420px] text-sm">
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted-foreground"><th className="pb-2">Campaign</th><th className="whitespace-nowrap px-2 pb-2 text-right">Cost/att.</th><th className="whitespace-nowrap px-2 pb-2 text-right">Attended</th><th className="whitespace-nowrap px-2 pb-2 text-right">Flag</th></tr></thead>
             <tbody>
               {[...s.campaigns].sort((a, b) => (a.rates.costPerAttendee ?? 1e9) - (b.rates.costPerAttendee ?? 1e9)).map((c) => (
                 <tr key={c.campaign_id} className="border-t border-border">
-                  <td className="py-2"><Link to="/campaigns/$id" params={{ id: c.campaign_id }} className="hover:text-primary">{c.campaign_name}</Link></td>
-                  <td className="num py-2 text-right">{inr(c.rates.costPerAttendee)}</td>
-                  <td className="num py-2 text-right">{int(c.funnel.attended)}</td>
-                  <td className="py-2 text-right"><FlagBadge flag={c.flag} /></td>
+                  <td className="min-w-[130px] py-3 pr-3"><Link to="/campaigns/$id" params={{ id: c.campaign_id }} className="hover:text-primary">{c.campaign_name}</Link></td>
+                  <td className="num whitespace-nowrap px-2 py-3 text-right">{inr(c.rates.costPerAttendee)}</td>
+                  <td className="num whitespace-nowrap px-2 py-3 text-right">{int(c.funnel.attended)}</td>
+                  <td className="whitespace-nowrap pl-3 py-3 text-right"><FlagBadge flag={c.flag} /></td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </Panel>
     </div>

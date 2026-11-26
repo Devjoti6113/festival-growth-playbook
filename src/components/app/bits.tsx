@@ -4,8 +4,8 @@ import type { Flag } from "@/lib/metrics";
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-      <div>
+    <div className="mb-6 grid min-w-0 gap-4 border-b border-border pb-5">
+      <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-xs uppercase tracking-[0.2em] text-primary">{eyebrow}</div>}
         <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
       </div>
@@ -16,10 +16,10 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; tit
 
 export function Panel({ title, subtitle, children, className, action }: { title?: string; subtitle?: string; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section className={cn("rounded-lg border border-border bg-card/80 p-5 backdrop-blur", className)}>
+    <section className={cn("min-w-0 rounded-lg border border-border bg-card/80 p-5 backdrop-blur", className)}>
       {(title || action) && (
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
+        <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          <div className="min-w-0">
             {title && <h2 className="text-sm font-semibold uppercase tracking-wider text-foreground">{title}</h2>}
             {subtitle && <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>}
           </div>
@@ -33,9 +33,9 @@ export function Panel({ title, subtitle, children, className, action }: { title?
 
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "bad" | "neutral" }) {
   return (
-    <div className="rounded-lg border border-border bg-card/80 p-4">
+    <div className="stat-card h-full min-w-0 rounded-lg border border-border bg-card/80 p-4">
       <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className={cn("num mt-2 text-3xl font-medium", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</div>
+      <div className={cn("stat-value num mt-2 text-3xl font-medium", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</div>
       {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
