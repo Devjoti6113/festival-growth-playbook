@@ -77,7 +77,7 @@ function Overview() {
               const prev = funnel[i - 1];
               const conv = prev && i >= 3 ? f.value / Math.max(prev.value, 1) : null;
               return (
-                <div key={f.stage} className="grid grid-cols-[minmax(90px,1fr)_minmax(32px,1fr)_auto] items-center gap-3 text-sm">
+                <div key={f.stage} className="grid grid-cols-[minmax(90px,9rem)_minmax(32px,1fr)_6.5rem] items-center gap-3 text-sm">
                   <div className="text-muted-foreground">{f.stage}</div>
                   <div className="h-6 rounded bg-muted">
                     <div className={`h-6 rounded ${i < 2 ? "bg-info/60" : "bg-primary/80"}`} style={{ width: `${(f.value / max) * 100}%` }} />
