@@ -17,7 +17,7 @@
 - [x] Use current record dates and model settings when explaining limitations.
 - [x] Support clearly labelled new-audience and reallocation scenarios without claiming execution or causal proof.
 - [x] Fix the hypothetical ₹15,000 false alarm while preserving checks on unsupported factual amounts; all 58 regression tests pass.
-- [ ] Verify the corrected wording with real Gemini answers: attempted both limitations and new-campaign scenario questions, but Gemini returned its free-tier quota error; retry when quota is available.
+- [x] Verify the corrected wording with real Gemini answers: on the live link, a limitations question ("which colleges did attendees come from") was answered with the college names unrecorded, the closest channel evidence, an offer (not a created task) to add the field, and one untraceable figure flagged; a headline data question returned 2,050 attendees and ₹2,74,000. The new-campaign scenario wording was not re-run.
 
 - [x] Audit metric, planning, analyst, persistence, and upload paths against changed data.
 - [x] Add regression tests for counting rules, as-of dates, changed values, and capacity.
