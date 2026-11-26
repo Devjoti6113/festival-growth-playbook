@@ -45,7 +45,7 @@ export function Analyst() {
     try {
       for (let i = 0; i < 10; i++) {
         const res = await step({ data: { items: conv, asOf: data.asOf } });
-        if (res.error) { setMsgs((m) => [...m, { role: "assistant", text: res.error!, error: true }]); setBusy(false); return; }
+        if (res.error) { setItems(conv); setMsgs((m) => [...m, { role: "assistant", text: res.error!, error: true }]); return; }
         conv = [...conv, ...(res.output as Item[])];
         if (res.text) text = res.text;
         if (!res.calls.length) break;

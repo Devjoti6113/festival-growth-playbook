@@ -77,7 +77,10 @@ export function buildDataset(raw: Partial<Record<SheetKey, Row[]>>): ParseResult
     history: ["history_id", "registration_id", "effective_at", "status"],
     checkins: ["event_id", "person_id", "occurred_at", "result", "verification"],
   };
-  for (const k of Object.keys(spec) as SheetKey[]) requireCols(SHEET_LABELS[k], r[k], spec[k], issues);
+  for (const k of Object.keys(spec) as SheetKey[]) {
+    requireCols(SHEET_LABELS[k], r[k], spec[k], issues);
+    if (r[k].length > 50000) issues.push({ sheet: SHEET_LABELS[k], message: "More than 50,000 rows; split the upload into smaller files" });
+  }
   if (issues.length) return { dataset: null, issues, counts };
 
   const ev = r.event[0];
@@ -111,8 +114,8 @@ export function buildDataset(raw: Partial<Record<SheetKey, Row[]>>): ParseResult
       created_at: toIso(c["created_at"]),
       planned_start_at: toIso(c["planned_start_at"]),
       planned_end_at: toIso(c["planned_end_at"]),
-      status: "active",
-      planned_budget_inr: null,
+      status: (["active", "paused", "stopped"].includes(str(c["status"])) ? str(c["status"]) : "active") as "active" | "paused" | "stopped",
+      planned_budget_inr: c["planned_budget_inr"] === null || c["planned_budget_inr"] === undefined || c["planned_budget_inr"] === "" ? null : num(c["planned_budget_inr"]),
     })),
     daily: r.daily.map((d) => ({
       activity_id: str(d["activity_id"]),

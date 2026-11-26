@@ -66,9 +66,12 @@ export const saveSheets = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const s = await db();
-    for (const [k, v] of Object.entries(data.sheets as Record<string, unknown>)) {
-      const { error } = await s.from("dataset_sheets").upsert({ sheet: k, rows: v as J, source: data.source, updated_at: new Date().toISOString() });
-      if (error) throw new Error(`Saving ${k} failed`);
+    const now = new Date().toISOString();
+    const rows = Object.entries(data.sheets as Record<string, unknown>).map(([sheet, rows]) => ({ sheet, rows: rows as J, source: data.source, updated_at: now }));
+    if (rows.length) {
+      // One multi-row upsert keeps a workbook replacement in a single database statement.
+      const { error } = await s.from("dataset_sheets").upsert(rows);
+      if (error) throw new Error("Saving workbook failed");
     }
     await log(data.action, data.note);
     return { ok: true };

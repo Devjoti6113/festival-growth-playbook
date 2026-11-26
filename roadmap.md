@@ -1,0 +1,9 @@
+# CampusFest submission audit
+
+- [x] Audit metric, planning, analyst, persistence, and upload paths against changed data.
+- [x] Add regression tests for counting rules, as-of dates, changed values, and capacity.
+- [x] Finish Diagnose, Planner, Strategy, Tasks, and Data pages.
+- [x] Verify the complete app in the browser, including an actual edit/upload/save flow.
+- [x] Generate and visually inspect the 3-slide submission PDF.
+- [x] Write the transparent README with setup, assumptions, AI disclosure, and verification.
+- [x] Commit the completed submission.

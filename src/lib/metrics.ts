@@ -49,7 +49,7 @@ export function targetAt(targets: Target[], asOf: string): Target | null {
   const sorted = [...targets].sort((a, b) => a.effective_at.localeCompare(b.effective_at));
   let cur: Target | null = null;
   for (const x of sorted) if (x.effective_at <= t) cur = x;
-  return cur ?? sorted[0] ?? null;
+  return cur;
 }
 
 export type Funnel = {
@@ -138,6 +138,7 @@ export type DataQuality = {
   negativeSpendTotal: number;
   walkInAttendees: number;
   checkinsWithoutPerson: number;
+  checkinsOutsideEvent: number;
 };
 
 const div = (a: number, b: number) => (b > 0 ? a / b : null);
@@ -155,10 +156,14 @@ function ratesOf(f: Funnel, attendedRegistered: number): Rates {
 }
 
 export function flagFor(m: { rates: Rates; funnel: Funnel }, th: Thresholds, eventStarted: boolean): { flag: Flag; reason: string } {
-  if (!eventStarted || m.funnel.attended === 0) {
+  if (!eventStarted) {
     const cpr = m.rates.costPerRegistration;
     if (cpr === null) return { flag: "too early", reason: "No registrations yet" };
     return { flag: "too early", reason: `Event not held yet; cost per registration ₹${Math.round(cpr)}` };
+  }
+  if (m.funnel.attended === 0) {
+    if (m.funnel.spend > 0) return { flag: "stop", reason: `₹${Math.round(m.funnel.spend).toLocaleString("en-IN")} spent but no verified attendees yet` };
+    return { flag: "too early", reason: "No spend or verified attendance yet" };
   }
   const cpa = m.rates.costPerAttendee;
   const su = m.rates.showUp ?? 0;
@@ -231,17 +236,18 @@ export function computeSnapshot(ds: Dataset, asOfInput?: string, thresholds: Thr
     const cur = latest.get(h.registration_id);
     if (!cur || h.effective_at >= cur.at) latest.set(h.registration_id, { at: h.effective_at, status: h.status });
   }
-  const personStatus = new Map<string, string>();
+  const personStatus = new Map<string, { at: string; status: string }>();
   for (const [rid, s] of latest) {
     const r = regById.get(rid);
     if (!r || !external.has(r.person_id) || r.registered_at > cut) continue;
-    personStatus.set(r.person_id, s.status);
+    const cur = personStatus.get(r.person_id);
+    if (!cur || s.at >= cur.at) personStatus.set(r.person_id, s);
   }
   for (const [pid, s] of personStatus) {
     const f = F(regCampaign.get(pid) ?? null);
-    if (s === "confirmed") f.confirmed++;
-    else if (s === "cancelled") f.cancelled++;
-    else if (s === "waitlisted") f.waitlisted++;
+    if (s.status === "confirmed") f.confirmed++;
+    else if (s.status === "cancelled") f.cancelled++;
+    else if (s.status === "waitlisted") f.waitlisted++;
     else f.interested++;
   }
 
@@ -252,19 +258,22 @@ export function computeSnapshot(ds: Dataset, asOfInput?: string, thresholds: Thr
     F(attribution(i.person_id)).optOuts++;
   }
 
-  let denied = 0, pending = 0, unverified = 0, nonExtChk = 0, noPerson = 0, verifiedAdmissions = 0;
+  let denied = 0, pending = 0, unverified = 0, nonExtChk = 0, noPerson = 0, outsideEvent = 0, verifiedAdmissions = 0;
   const attended = new Set<string>();
   const dayMap = new Map<string, Set<string>>();
+  const eventStartDay = ds.event.event_starts_at.slice(0, 10);
+  const eventEndDay = ds.event.event_ends_at.slice(0, 10);
   for (const c of chk.rows) {
     if (c.occurred_at > cut) continue;
-    if (!c.person_id) { noPerson++; continue; }
+    if (!c.person_id || !personFirst.has(c.person_id)) { noPerson++; continue; }
     if (c.result === "denied") denied++;
     if (c.result === "pending") pending++;
     if (c.verification !== "verified") unverified++;
     if (!(c.result === "admitted" && c.verification === "verified")) continue;
+    const day = c.occurred_at.slice(0, 10);
+    if (day < eventStartDay || day > eventEndDay) { outsideEvent++; continue; }
     if (!external.has(c.person_id)) { nonExtChk++; continue; }
     verifiedAdmissions++;
-    const day = c.occurred_at.slice(0, 10);
     if (!dayMap.has(day)) dayMap.set(day, new Set());
     dayMap.get(day)!.add(c.person_id);
     attended.add(c.person_id);
@@ -317,6 +326,7 @@ export function computeSnapshot(ds: Dataset, asOfInput?: string, thresholds: Thr
       nonExternalPeople: nonExternal, checkinsDenied: denied, checkinsPending: pending, checkinsUnverified: unverified,
       checkinsNonExternal: nonExtChk, repeatAdmissions: verifiedAdmissions - attended.size,
       negativeSpendRows: negRows, negativeSpendTotal: negTotal, walkInAttendees: walkIns, checkinsWithoutPerson: noPerson,
+      checkinsOutsideEvent: outsideEvent,
     },
   };
 }

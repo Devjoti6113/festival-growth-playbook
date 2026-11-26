@@ -53,7 +53,7 @@ export type IdeaResult = { key: string; name: string; budget: number; attendees:
 export type PlanResult = {
   sameMix: { spend: number; attendees: number; campaigns: CampaignPlan[] };
   base: { spend: number; attendees: number; campaigns: CampaignPlan[] };
-  stretch: { spend: number; attendees: number; ideas: IdeaResult[]; campaignSpend: number };
+  stretch: { spend: number; attendees: number; ideas: IdeaResult[]; campaignSpend: number; campaigns: CampaignPlan[] };
   walkIns: number;
   capacity: { perDay: number; peakDayShare: number; uniqueLimit: number; baseCapped: number; stretchCapped: number; binding: "seats" | "demand" };
   warnings: string[];
@@ -62,30 +62,36 @@ export type PlanResult = {
 const curve = (A: number, S: number, e: number, b: number) => (S > 0 && b > 0 ? A * Math.pow(b / S, e) : 0);
 
 function allocate(s: Snapshot, budget: number, p: PlanSettings, mode: "same" | "optimal", e: number): CampaignPlan[] {
-  const cs = s.campaigns.filter((c) => c.funnel.spend > 0 && c.funnel.attended > 0 && c.status !== "stopped");
+  const safeBudget = Math.max(0, budget);
+  const cs = s.campaigns.filter((c) => c.funnel.spend > 0 && c.funnel.attended > 0 && c.status !== "stopped" && (mode === "same" || c.flag !== "stop"));
   const total = cs.reduce((a, c) => a + c.funnel.spend, 0);
-  let alloc = new Map<string, number>();
+  const alloc = new Map<string, number>();
   if (mode === "same" || total === 0) {
-    for (const c of cs) alloc.set(c.campaign_id, total > 0 ? (budget * c.funnel.spend) / total : 0);
+    for (const c of cs) alloc.set(c.campaign_id, total > 0 ? (safeBudget * c.funnel.spend) / total : 0);
   } else {
-    // Greedy: start each campaign at minScale × last spend, then add ₹1,000 steps to the best marginal attendee per rupee.
-    const step = 1000;
-    let left = budget;
-    for (const c of cs) { const b = Math.min(c.funnel.spend * p.minScale, left); alloc.set(c.campaign_id, b); left -= b; }
+    // Begin with a proportional test allocation, then buy the best marginal attendee in ₹1,000 steps.
+    // STOP campaigns receive zero; all limits and curve elasticities remain explicit assumptions.
+    const min = new Map(cs.map((c) => [c.campaign_id, Math.min(c.funnel.spend * p.minScale, c.funnel.spend * p.maxScale)]));
+    const minTotal = [...min.values()].reduce((a, b) => a + b, 0);
+    for (const c of cs) {
+      const m = min.get(c.campaign_id) ?? 0;
+      alloc.set(c.campaign_id, minTotal > safeBudget && minTotal > 0 ? (safeBudget * m) / minTotal : m);
+    }
+    let left = Math.max(0, safeBudget - Math.min(minTotal, safeBudget));
     let guard = 0;
-    while (left >= step && guard++ < 10000) {
+    while (left > 0.01 && guard++ < 10000) {
+      const step = Math.min(1000, left);
       let best: string | null = null, bestGain = 0;
       for (const c of cs) {
-        const b = alloc.get(c.campaign_id)!;
-        if (b + step > c.funnel.spend * p.maxScale) continue;
+        const b = alloc.get(c.campaign_id) ?? 0;
+        if (b + step > c.funnel.spend * p.maxScale + 0.001) continue;
         const gain = curve(c.funnel.attended, c.funnel.spend, e, b + step) - curve(c.funnel.attended, c.funnel.spend, e, b);
         if (gain > bestGain) { bestGain = gain; best = c.campaign_id; }
       }
       if (!best) break;
-      alloc.set(best, alloc.get(best)! + step);
+      alloc.set(best, (alloc.get(best) ?? 0) + step);
       left -= step;
     }
-    alloc = new Map(alloc);
   }
   return cs.map((c) => {
     const b = alloc.get(c.campaign_id) ?? 0;
@@ -93,7 +99,7 @@ function allocate(s: Snapshot, budget: number, p: PlanSettings, mode: "same" | "
     const next = curve(c.funnel.attended, c.funnel.spend, e, b + 1000) - att;
     return {
       campaign_id: c.campaign_id, campaign_name: c.campaign_name, spend2025: c.funnel.spend, attendees2025: c.funnel.attended,
-      cpa2025: c.rates.costPerAttendee, spend: Math.round(b), attendees: att, marginalCpa: next > 0 ? 1000 / next : null,
+      cpa2025: c.rates.costPerAttendee, spend: b, attendees: att, marginalCpa: next > 0 ? 1000 / next : null,
     };
   });
 }
@@ -107,8 +113,10 @@ export function runPlan(s: Snapshot, p: PlanSettings): PlanResult {
   const sameMixC = allocate(s, p.budget, p, "same", p.elasticityBase);
   const baseC = allocate(s, p.budget, p, "optimal", p.elasticityBase);
   const sum = (xs: CampaignPlan[]) => xs.reduce((a, c) => a + c.attendees, 0);
-  const sameMix = { spend: p.budget, attendees: sum(sameMixC) + walkIns, campaigns: sameMixC };
-  const base = { spend: p.budget, attendees: sum(baseC) + walkIns, campaigns: baseC };
+  const spent = (xs: CampaignPlan[]) => xs.reduce((a, c) => a + c.spend, 0);
+  const sameMix = { spend: spent(sameMixC), attendees: sum(sameMixC) + walkIns, campaigns: sameMixC };
+  const base = { spend: spent(baseC), attendees: sum(baseC) + walkIns, campaigns: baseC };
+  if (base.spend < p.budget - 1) warnings.push(`Scale caps leave ₹${Math.round(p.budget - base.spend).toLocaleString("en-IN")} unspent in the base plan.`);
 
   // Stretch: same ₹ budget, but ideas take their share and campaigns get the remainder (optimally allocated).
   const campaignBudget = Math.max(0, p.budget - ideasBudget);
@@ -116,8 +124,8 @@ export function runPlan(s: Snapshot, p: PlanSettings): PlanResult {
   const stretchC = allocate(s, campaignBudget, p, "optimal", p.elasticityStretch);
   const campaignAtt = sum(stretchC);
   const showUp = s.totalsRates.showUp ?? 0;
-  const cpaOf = (id: string) => s.campaigns.find((c) => c.campaign_id === id)?.rates.costPerAttendee ?? null;
-  const partnerCpa = cpaOf("C04"); const referralCpa = cpaOf("C05");
+  const cpaOf = (id: string, name: string) => s.campaigns.find((c) => c.campaign_id === id || c.campaign_name.toLowerCase() === name.toLowerCase())?.rates.costPerAttendee ?? null;
+  const partnerCpa = cpaOf("C04", "College Partnerships"); const referralCpa = cpaOf("C05", "Student Referrals");
   const registeredFromCampaigns = showUp > 0 ? campaignAtt / showUp : 0;
   const ideas: IdeaResult[] = [];
   const showUpGain = p.ideas.remindersBudget > 0 ? registeredFromCampaigns * (p.ideas.showUpLiftPts / 100) : 0;
@@ -143,7 +151,7 @@ export function runPlan(s: Snapshot, p: PlanSettings): PlanResult {
   const stretchCapped = Math.min(stretchAtt, uniqueLimit);
   return {
     sameMix, base,
-    stretch: { spend: p.budget, attendees: stretchAtt, ideas, campaignSpend: campaignBudget },
+    stretch: { spend: spent(stretchC) + ideasBudget, attendees: stretchAtt, ideas, campaignSpend: spent(stretchC), campaigns: stretchC },
     walkIns,
     capacity: { perDay: p.capacityPerDay, peakDayShare: peak, uniqueLimit, baseCapped, stretchCapped, binding: stretchAtt >= uniqueLimit ? "seats" : "demand" },
     warnings,

@@ -1,29 +1,265 @@
-# Welcome to your Lovable project
+# CampusFest Growth Center — Challenge A: Attendee Growth
 
-This project was built with [Lovable](https://lovable.dev).
+- **Author:** Devjoti Datta
+- **City:** Bengaluru
+- **Historical dataset:** CampusFest 2025, 15 January–20 April 2025
+- **2026 planning budget:** ₹3,00,000, equal to the revised 2025 plan
+- **Product preview:** https://id-preview--3778edf1-5e74-4e1a-8c06-0fd5638a5d1c.lovable.app
 
-## Build with Lovable
+## Submission contents
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+1. **Working product:** analytics dashboard, campaign management, diagnosis, editable 2026 planner, ranked strategy, persistent tasks, Excel upload/edit/reset, and embedded AI analyst.
+2. **Exactly three strategy slides:** `Devjoti_Datta_CampusFest_Strategy.pdf`.
+3. **This README:** research, assumptions, calculations, data sources, prioritization, setup, tools, verification, and limitations.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+The original workbook remains available in **Data → Download original Excel**. **Reset to original 2025 data** removes uploaded/edited sheet overrides without deleting tasks or planner settings.
 
-## Development
+## 1. Product workflow
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+| Screen | What a user can do |
+|---|---|
+| **Overview** | Select an as-of date; see targets versus actuals, full funnel, weekly pace, event-day visitors, campaign shares, and pre-event projection. |
+| **Campaigns** | Compare seven campaigns, sort KPIs, edit Scale/Change/Stop thresholds, create/edit campaigns, and open campaign details. |
+| **Campaign detail** | Inspect weekly trends and bottlenecks; add, edit, or delete daily marketing records; manage linked tasks. |
+| **Diagnose** | Find each campaign's weakest stage versus blended conversion; inspect no-shows, cancellations, opt-outs, recent changes, and data-quality exclusions. |
+| **2026 Planner** | Change budget, response curves, scale limits, idea assumptions, and 3,000–5,000/day venue capacity; save the model and inspect actual allocations. |
+| **Strategy** | See observed audience pools, five ranked bets, model contributions, resources, tests, KPIs, risks, and Scale/Change/Stop rules; send a test to Tasks. |
+| **Tasks** | Create/edit/delete persistent actions with owner, deadline, priority, status, and linked campaign. Analyst proposals appear only after confirmation. |
+| **Data** | Validate and preview an Excel replacement before saving; edit any sheet as validated JSON; see metric impacts; inspect overrides; restore original data. |
+| **AI Growth Analyst** | Ask data questions and follow-ups, inspect tool calls and arithmetic, run planning what-ifs, and confirm proposed tasks. |
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+### One complete tested workflow
+
+A copy of the original workbook was changed by **+₹1,000** in one Daily Marketing spend row. The upload preview showed **₹2,75,000** instead of ₹2,74,000; after confirmation, Overview showed ₹2,75,000; the analyst used `get_overview`, `get_data_quality`, and `calculate` and answered **₹2,75,000**, including 91.67% budget utilization and the ₹25,000 remainder. Reset then restored **₹2,74,000**. The browser run also created and deleted a task and saved/restored a capacity setting.
+
+## 2. Data source and research
+
+### Primary data
+
+The supplied `Attendee_Dataset.xlsx` is the only source of historical campaign facts. It contains Event, Targets, Campaigns, Daily Marketing, People, Interest and Engagement, Registrations, Registration History, and Check-ins, plus Read me and Field guide. The workbook is fictional assignment data; no real attendee PII is used by the app's normalized calculations.
+
+### Bengaluru rationale
+
+Bengaluru was selected because its higher-education network, technology/startup ecosystem, and expanding public transport fit peer referrals, college-club partnerships, and community distribution. These are qualitative choice factors, not attendance evidence.
+
+- [Bangalore University — institutional overview](https://bangaloreuniversity.karnataka.gov.in/27/overview/en)
+- [Invest Karnataka — Bengaluru Urban profile](https://investkarnataka.co.in/our-districts/bengaluru-urban/)
+- [Prime Minister of India — Bengaluru Metro Phase 3 approval](https://www.pmindia.gov.in/en/news_updates/cabinet-approves-two-corridors-of-bangalore-metro-rail-project-phase-3-project-for-44-65-km-with-31stations/)
+
+**Research boundary:** the workbook does not contain the total Bengaluru student market, individual colleges, gender, revenue, or sponsor data. Slides therefore use the **observed 2025 identified pool** as potential reachable audience and explicitly do not invent a city-market size.
+
+## 3. Counting rules
+
+All product numbers come from `src/lib/metrics.ts`. Planner outputs come from `src/lib/planner.ts`; strategy rankings use both through `src/lib/strategy.ts`. Analyst tools call those same modules. Slide data is exported from them by `scripts/export_submission_data.ts`.
+
+- **As-of date:** end of the selected day; later records are excluded.
+- **Target version:** latest target whose `effective_at` is visible at that as-of moment. No future target is applied early.
+- **External people:** only `person_type = external`; internal, staff, and test people are excluded.
+- **Identified:** distinct external `person_id` visible by the as-of date.
+- **Registered:** distinct external people with a visible registration. Attribution uses the earliest visible registration campaign.
+- **Latest status:** latest visible Registration History row per person. Confirmed/cancelled/waitlisted/interested therefore change with the as-of date.
+- **Attendee:** distinct external person with at least one **admitted + verified** check-in on an event day. Repeat scans and exact duplicate event IDs add no attendee.
+- **Walk-in:** verified attendee without a visible registration; counted in total attendance but not in registered show-up.
+- **Show-up:** attended-with-registration ÷ distinct registered external people = 1,925 ÷ 2,800 = **68.75%**.
+- **Attribution:** registration campaign; otherwise first-touch campaign; otherwise unattributed/walk-in.
+- **Spend:** sum of net posted Daily Marketing spend after exact activity-ID deduplication. Negative vendor credits remain in spend.
+- **Anonymous events:** impressions, clicks, sessions, reach, registration starts, and interactions are never described as unique people.
+
+## 4. Independently checked 2025 baseline
+
+| Metric | Verified value | Goal in revised plan | Attainment |
+|---|---:|---:|---:|
+| Impressions | 10,29,015 | — | — |
+| Clicks | 32,070 | — | 3.12% CTR |
+| Landing sessions | 24,645 | — | 76.85% of clicks |
+| Identified external people | 3,625 | 3,600 | 100.69% |
+| Registered external people | 2,800 | 3,200 | 87.50% |
+| Confirmed, latest status | 2,500 | — | 89.29% of registered |
+| Cancelled / waitlisted / interested | 183 / 88 / 29 | — | — |
+| Attended with registration | 1,925 | — | 68.75% show-up |
+| Walk-ins | 125 | — | — |
+| **Unique verified attendees** | **2,050** | **2,200** | **93.18%** |
+| Net marketing spend | ₹2,74,000 | ₹3,00,000 | 91.33% used |
+| Blended cost per registration | ₹97.86 | — | ₹2,74,000 ÷ 2,800 |
+| Blended cost per attendee | ₹133.66 | — | ₹2,74,000 ÷ 2,050 |
+| Day 1 / Day 2 visitors | 1,430 / 1,345 | — | distinct people per day |
+| Repeat admissions removed from unique count | 1,200 | — | verified scans beyond first/person |
+| Peak-day share | 69.756% | — | 1,430 ÷ 2,050 |
+
+Data-quality ledger: 2 duplicate daily rows, 4 duplicate history rows, 20 duplicate check-ins, 60 internal/staff/test people, 50 denied check-ins, 30 pending check-ins, 30 unverified check-ins, 40 admitted verified non-external check-ins, and four vendor-credit rows totaling **−₹6,500**.
+
+## 5. Campaign evidence
+
+| Campaign | Spend | Identified | Registered | Attended | Show-up | Cost/attendee | Default decision |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Student Referrals | ₹19,000 | 410 | 350 | 275 | 78.57% | ₹69.09 | Scale |
+| Organic Search | ₹14,000 | 290 | 250 | 195 | 78.00% | ₹71.79 | Scale |
+| College Partnerships | ₹31,000 | 500 | 450 | 385 | 85.56% | ₹80.52 | Scale |
+| Community Groups | ₹16,000 | 250 | 200 | 165 | 82.50% | ₹96.97 | Scale |
+| Campus Ambassadors | ₹42,000 | 600 | 520 | 390 | 75.00% | ₹107.69 | Scale |
+| Paid Social | ₹93,000 | 960 | 680 | 340 | 50.00% | ₹273.53 | Change |
+| Creator Partners | ₹59,000 | 490 | 350 | 175 | 50.00% | ₹337.14 | Stop |
+
+Default decision rules: **Scale** at CPA ≤₹110 and show-up ≥70%; **Stop** at CPA ≥₹300 or show-up ≤40%; everything between is **Change**. Before the event, decisions are marked **Too early**. Thresholds are editable and persist. Reallocated plans give STOP campaigns ₹0.
+
+Observed audience groups used on Slide 1:
+
+| Audience route | Observed identified pool | Attendees | Combined CPA |
+|---|---:|---:|---:|
+| Peer referrals + campus ambassadors | 1,010 | 665 | ₹91.73 |
+| College clubs + community groups | 750 | 550 | ₹85.45 |
+| High-intent organic search | 290 | 195 | ₹71.79 |
+| Paid social + creator partners | 1,450 | 515 | ₹295.15 |
+
+## 6. 2026 quantitative model
+
+### Explicit assumptions, not observed facts
+
+- Budget = **₹3,00,000**.
+- Campaign response: `attendees = 2025 attendees × (2026 spend ÷ 2025 spend)^elasticity`.
+- Base elasticity = **0.50**; stretch elasticity = **0.70**. These encode diminishing returns; they are not causal estimates.
+- Minimum test allocation = **0.30 ×** 2025 campaign spend; maximum scale = **2.50 ×**.
+- Walk-ins remain **125**.
+- Stretch idea budgets = ₹15,000 reminders + ₹35,000 club passes + ₹25,000 referrals + ₹5,000 win-back = **₹80,000**, leaving **₹2,20,000** for core campaigns.
+- Reminder lift = **+8 percentage points**, not +8%.
+- Club CPA = College Partnerships CPA × **1.25** new-channel factor.
+- Referral CPA = Student Referrals CPA × **1.30** reward-cost factor.
+- Win-back recovery = **25%** of 300 cancelled + waitlisted + interested people, then multiplied by observed show-up.
+
+### Allocation method
+
+The same-mix case preserves 2025 spend shares. The base and stretch cases remove STOP campaigns, establish proportional minimum test allocations, then allocate ₹1,000 increments to the highest modelled marginal attendee gain up to each scale cap. The UI reports actual allocated spend; if caps leave money unused, it shows a warning rather than claiming the full budget was spent.
+
+### Results
+
+| Case | Campaign/idea spend | Model attendees | Growth vs 2,050 | Blended model CPA |
+|---|---:|---:|---:|---:|
+| Same mix | ₹3,00,000 | 2,139 | +4.35% | ₹140.25 |
+| **Base: reallocated campaigns** | **₹3,00,000** | **2,434** | **+18.75%** | **₹123.26** |
+| **Stretch: campaigns + four ideas** | **₹3,00,000** | **3,201** | **+56.16%** | **₹93.71** |
+
+Base campaign allocation: Campus Ambassadors ₹77,600; College Partnerships ₹77,300; Student Referrals ₹47,200; Community Groups ₹35,800; Organic Search ₹34,200; Paid Social ₹27,900; Creator Partners ₹0.
+
+Stretch idea outputs:
+
+- **Reminders:** 3,125 planned registrants × 8 points = **250 attendees**, ₹60/attendee.
+- **Club passes:** ₹35,000 ÷ (₹80.52 × 1.25) = **348 attendees**, ₹101/attendee.
+- **Referral rewards:** ₹25,000 ÷ (₹69.09 × 1.30) = **278 attendees**, ₹90/attendee.
+- **Win-back:** 300 × 25% × 68.75% = **52 attendees**, ₹97/attendee.
+
+The idea outputs are standalone model contributions. Do **not** add them independently to the base: stretch core-campaign attendance changes because ₹80,000 moves out of core campaigns, and audiences may overlap.
+
+### Funnel equivalents on Slide 1
+
+Base registered equivalent = (2,434.32 − 125) ÷ 68.75% = **3,359**. Stretch registered equivalent excludes reminder-attendee lift before dividing by show-up: (3,201.23 − 125 − 250.02) ÷ 68.75% = **4,111**. Identified, sessions, and impressions then use the observed blended 2025 conversion ratios. These are planning equivalents, not guaranteed channel volumes.
+
+### Capacity sensitivity
+
+`Unique-attendee capacity = seats per day ÷ peak-day share`.
+
+| Seats/day | Unique limit | Base | Stretch | Binding | Budget to fill, if reachable |
+|---:|---:|---:|---:|---|---:|
+| 3,000 | 4,301 | 2,434 | 3,201 | Demand | ₹5,40,000 |
+| 3,500 | 5,017 | 2,434 | 3,201 | Demand | Not reachable under current scale caps |
+| 4,000 | 5,734 | 2,434 | 3,201 | Demand | Not reachable under current scale caps |
+| 4,500 | 6,451 | 2,434 | 3,201 | Demand | Not reachable under current scale caps |
+| 5,000 | 7,168 | 2,434 | 3,201 | Demand | Not reachable under current scale caps |
+
+Budget-to-fill searches ₹10,000 steps up to ₹20,00,000. At the starting capacity, **demand rather than seats binds**. Changing the slider recalculates the cap, target, binding constraint, required budget, and cost per attendee at fill.
+
+## 7. Five ranked bets and trade-offs
+
+Priority score = **impact × confidence × speed ÷ cost**, each scored 1–5. Impact and cost scale from current model outputs. Confidence and speed are judgement assumptions shown in the product and slides; they are not sourced facts.
+
+| Rank | Bet | Model contribution | Budget | Score | Main trade-off |
+|---:|---|---:|---:|---:|---|
+| 1 | Reallocate to efficient campaigns | +295 | ₹0 incremental | 110.0 | Diminishing returns and audience overlap |
+| 2 | Confirmed-to-attended reminders | +250 | ₹15,000 | 21.7 | Message fatigue; lift must be proven |
+| 3 | Bring-your-squad referral rewards | +278 | ₹25,000 | 17.2 | Fraud and overlap with organic invites |
+| 4 | Bengaluru college-club group passes | +348 | ₹35,000 | 12.0 | Coordinator dependence; existing partnership overlap |
+| 5 | Cancelled/waitlisted win-back | +52 | ₹5,000 | 12.0 | Small, potentially stale pool |
+
+**Double down:** reallocation, reminders, referrals. **Controlled pilots:** club passes and win-back. **Avoid:** scaling Creator Partners at ₹337 CPA or Paid Social at ₹274 CPA before pilot results meet the Scale rule; never reward unverified sign-ups.
+
+Each bet in the app and Slides 2–3 includes its test, resources, timeline, KPIs, leading signal, risk, and Scale/Change/Stop action. Reminder tests use a random 10% holdout; referral rewards depend on verified entry; club tests use matched clubs; win-back uses message/holdout groups.
+
+## 8. AI analyst: grounding and uncertainty
+
+The analyst uses Google Gemini through a server-side call. `GEMINI_API_KEY` is stored in Lovable Project Settings → Secrets and never shipped to the browser.
+
+Available tools: overview, campaign comparison, weekly trend, data quality, tasks, 2026 plan/capacity what-if, safe arithmetic, and task proposal. Tools execute against the **currently loaded dataset, selected as-of date, thresholds, settings, and tasks**. Derived arithmetic goes through a restricted parser, not `eval`.
+
+The prompt requires evidence versus assumption versus recommendation, concise formulas, correct treatment of anonymous events, and explicit insufficiency for unsupported demographics, colleges, causality, revenue, or dates outside the data. Task proposals require user confirmation. The interface exposes tool names, arguments, and returned values for inspection.
+
+A live tested answer after the +₹1,000 workbook edit correctly reported ₹2,75,000, ₹25,000 remaining, ₹98.21/registration, and ₹134.15/attendee. This was an external AI call, not a hardcoded response.
+
+## 9. Setup and operation
+
+### Run locally
+
+Requirements: Bun, and a configured Lovable Cloud backend for persistence.
+
+```bash
+bun install
+bun dev
 ```
 
-## Built with
+Add `GEMINI_API_KEY` in **Project Settings → Secrets**. Do not put it in source or a `VITE_*` variable. Without the key, all analytics still work and the analyst says that setup is missing.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+### Verify
+
+```bash
+bunx vitest run
+oj typecheck -b --noEmit
+python3 scripts/audit_original.py
+python3 scripts/generate_submission.py ./Devjoti_Datta_CampusFest_Strategy.pdf
+```
+
+The PDF generator calls `scripts/export_submission_data.ts`, so the deck uses the app's metrics and planner rather than re-keyed numbers. Python PDF generation requires ReportLab; rendering inspection used Poppler `pdftoppm`.
+
+### Data updates
+
+1. Download the original Excel file.
+2. Change rows while preserving required worksheets/columns.
+3. Upload on **Data**. Files over 15 MB or sheets over 50,000 rows are rejected; missing sheets/columns and invalid numbers block replacement.
+4. Review row counts and attendee/registration/spend impacts.
+5. Confirm replacement. One multi-row database upsert saves the workbook override.
+6. Verify any screen or ask the analyst.
+7. Reset to restore the bundled original.
+
+Campaign and daily-record forms cover common in-app edits; Data also provides validated JSON editing for every sheet.
+
+## 10. AI/tools disclosure: reused versus modified
+
+| Tool/library | How used | Reused versus modified |
+|---|---|---|
+| **Lovable AI** | Accelerated application coding, interface prototyping, debugging, tests, and document generation | AI output was reviewed, edited, and audited; strategy inputs and calculations were not accepted without executable checks |
+| **Google Gemini** | Embedded analyst reasoning and tool-selection | Custom system instructions, tool schema, browser-side data execution, error handling, and user-confirmation workflow |
+| **Assignment workbook** | All historical facts | Original retained unchanged for reset/testing; normalized copy used for calculations |
+| **TanStack Start/Router/Query** | Application, server functions, navigation, data refresh | Starter reused; routes and workspace functions custom |
+| **Lovable Cloud** | Persistent sheet overrides, settings, tasks, change history | Custom schema access and validated no-login shared-workspace functions |
+| **SheetJS 0.20.3** | Excel parsing | Open-source library reused; custom aliases, normalization, validation, preview, and size/row limits |
+| **React, Tailwind CSS, shadcn-style primitives, Lucide** | UI and icons | Primitives reused; custom dark editorial command-center theme and application screens |
+| **Recharts** | Funnel/trend charts | Library reused with custom data mappings |
+| **ReportLab / Poppler** | PDF creation and visual QA | Custom three-slide generator; rendered every page for inspection |
+| **Vitest / Playwright** | Regression and end-to-end checks | Custom original-data, mutation, planner, parser, analyst, task, and upload tests |
+
+No external strategy template was used. No AI provider output is treated as a source of historical facts.
+
+## 11. Verification evidence
+
+- **25 automated tests passed** across four files: original baseline, as-of target switch, exact duplicate/repeat scans, external/internal/test exclusion, denied/pending/unverified scans, non-event-day scans, latest status, spend edits, planner response to changed data, small-budget allocation, unspent scale caps, STOP allocation, capacity monotonicity, five ranked bets, original Excel round-trip, invalid workbook rejection, arithmetic safety, unsupported dates, and task confirmation.
+- **Independent Python cross-check passed:** a separate standard-library implementation reproduced 2,050 attendees, 125 walk-ins, 2,800 registrations, 3,625 identified people, 2,500 confirmed, ₹2,74,000 spend, and both event-day totals.
+- **TypeScript check passed. Preview build passed.**
+- **Live browser audit passed:** Overview values; 14/15 March target switch; Diagnose; Planner save/restore; five Strategy bets; task create/read/delete; changed Excel validation/save; Overview recalculation; analyst answer from changed spend; reset. **Zero console or page errors.**
+- **PDF QA:** exactly three 16:9 pages; all rendered and inspected, including table bottoms, footers, name, thresholds, and AI workflow. No clipped or missing required section was found.
+
+## 12. Known limitations
+
+1. Forecasts are scenario models, not causal forecasts. Elasticities, idea lifts, penalties, recovery, confidence, and speed need real pilots.
+2. Attribution uses recorded registration/first-touch fields; it does not prove incrementality or de-duplicate cross-channel influence beyond person IDs.
+3. A shared no-login workspace is deliberate for grader access; all users share tasks, settings, and edits. Tables have no direct browser access and saves go through validated server functions.
+4. Gemini free-tier quotas and service availability can interrupt chat. A 20-second timeout and clear error prevent indefinite waiting; local analytics are unaffected.
+5. The workbook lacks city-market size, college names, demographics, ticket/sponsor revenue, and causal holdouts. The analyst should say those cannot be answered.
+6. The model holds walk-ins constant and uses observed peak-day share for capacity; changed event-day patterns require recalculation from new check-ins.
+7. Reach equivalents use blended conversion rates and are not a guarantee of platform delivery.

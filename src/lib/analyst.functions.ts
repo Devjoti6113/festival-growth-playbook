@@ -69,13 +69,13 @@ export const analystStep = createServerFn({ method: "POST" })
       const messages = toMessages(data.items, system);
       let res!: Response;
       for (const model of GEMINI_MODELS) {
-        res = await fetch(GEMINI_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ model, messages, tools }) });
+        res = await fetch(GEMINI_URL, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(20000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ model, messages, tools }) });
         if (![429, 500, 503, 404].includes(res.status)) break;
         console.error("gemini fallback", model, res.status);
       }
       if (!res.ok) {
         console.error("gemini error", res.status, (await res.text()).slice(0, 500));
-        const msg = res.status === 429 ? "The free Gemini limit was reached. Wait a minute and try again." : res.status === 503 ? "Gemini is busy right now (free tier). Try again in a moment." : res.status === 400 || res.status === 403 ? "Gemini rejected the request. Check that the Gemini key is valid." : "The AI service could not answer this time.";
+        const msg = res.status === 429 ? "The free Gemini limit was reached. Try again later or replace the key in Project Settings → Secrets." : res.status === 503 ? "Gemini is busy right now (free tier). Try again in a moment." : res.status === 400 || res.status === 403 ? "Gemini rejected the request. Check that the Gemini key is valid." : "The AI service could not answer this time.";
         return { output: [], calls: [], text: "", error: msg };
       }
       const json: any = await res.json();
@@ -90,6 +90,7 @@ export const analystStep = createServerFn({ method: "POST" })
       return { output, calls, text, error: null as string | null };
     } catch (e) {
       console.error("analyst error", e);
-      return { output: [], calls: [], text: "", error: "The AI analyst hit an unexpected error." };
+      const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+      return { output: [], calls: [], text: "", error: timedOut ? "Gemini took too long to answer. Please try again." : "The AI analyst hit an unexpected error." };
     }
   });
