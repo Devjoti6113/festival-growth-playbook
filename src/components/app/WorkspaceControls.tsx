@@ -147,9 +147,12 @@ const STEPS = [
 export function WelcomeTour({ replay, onOpenAnalyst }: { replay: number; onOpenAnalyst: () => void }) {
   const navigate = useNavigate();
   const [index, setIndex] = useState<number | null>(null);
+  // The address the visitor opened, captured before the tour's own navigation can change it.
+  const openedPath = useRef((typeof window === "undefined" ? "/" : window.location.pathname).replace(/\/+$/, "") || "/");
   const step = index === null ? undefined : STEPS[index];
   function finish() { setIndex(null); try { localStorage.setItem(TOUR_KEY, "true"); } catch { /* Tour remains skippable. */ } }
-  useEffect(() => { try { if (!localStorage.getItem(TOUR_KEY)) setIndex(0); } catch { /* Do not block access. */ } }, []);
+  // Auto-start only when the visitor opened the app itself; a page opened directly stays put.
+  useEffect(() => { try { if (!localStorage.getItem(TOUR_KEY) && openedPath.current === "/") setIndex(0); } catch { /* Do not block access. */ } }, []);
   useEffect(() => { if (replay > 0) setIndex(0); }, [replay]);
   useEffect(() => {
     if (!step) return;
