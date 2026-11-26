@@ -84,17 +84,17 @@
 :root {
   --radius: 0.5rem;
   color-scheme: light;
-  --background: oklch(0.975 0.015 85);
+  --background: oklch(0.982 0.014 90);
   --foreground: oklch(0.27 0.012 70);
-  --card: oklch(0.992 0.008 85);
+  --card: oklch(0.998 0.005 90);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --primary: oklch(0.49 0.20 260);
   --primary-foreground: var(--card);
-  --secondary: oklch(0.945 0.024 85);
+  --secondary: oklch(0.925 0.038 85);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.96 0.018 85);
+  --muted: oklch(0.95 0.027 85);
   --muted-foreground: oklch(0.47 0.018 70);
   --accent: oklch(0.925 0.04 260);
   --accent-foreground: var(--primary);
@@ -105,7 +105,7 @@
   --warning: oklch(0.50 0.13 65);
   --warning-foreground: var(--card);
   --info: oklch(0.49 0.20 260);
-  --border: oklch(0.875 0.025 85);
+  --border: oklch(0.845 0.035 85);
   --input: var(--border);
   --ring: var(--primary);
   --chart-1: var(--primary);
@@ -113,7 +113,7 @@
   --chart-3: var(--destructive);
   --chart-4: oklch(0.68 0.16 65);
   --chart-5: oklch(0.58 0.13 220);
-  --sidebar: oklch(0.955 0.024 85);
+  --sidebar: oklch(0.94 0.035 85);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
