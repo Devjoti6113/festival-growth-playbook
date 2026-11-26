@@ -24,7 +24,7 @@ const SUGGESTIONS = [
   "How many attendees came from Instagram influencers in Koramangala?",
 ];
 
-export function Analyst() {
+export function Analyst({ visible = true }: { visible?: boolean }) {
   const data = useData();
   const step = useServerFn(analystStep);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -35,7 +35,7 @@ export function Analyst() {
   const [historyReady, setHistoryReady] = useState(false);
   const [dataRevision, setDataRevision] = useState("");
   const storageWarning = useRef(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   function saveHistory(history: AnalystHistory) {
     let saved = false;
     try { saved = writeAnalystHistory(window.localStorage, history); }
@@ -68,7 +68,8 @@ export function Analyst() {
       toast.error("Chat cannot be saved in this browser. Refreshing may lose it.");
     }
   }, [historyReady, msgs, items, input, dataRevision]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
+  // Move only the transcript. Page-level scrolling (scrollIntoView) would drag every page down to the chat.
+  useEffect(() => { const list = listRef.current; if (list) list.scrollTop = list.scrollHeight; }, [msgs, busy, visible]);
 
   async function ask(q: string) {
     if (!q.trim() || busy || !historyReady) return;
@@ -134,11 +135,11 @@ export function Analyst() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Bot className="h-4 w-4 text-primary" />
-          <div>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-[3.8125rem] items-center justify-between gap-2 border-b border-border px-4 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Bot className="h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0">
             <div className="text-sm font-semibold">Growth Analyst</div>
             <div className="text-[11px] text-muted-foreground">Answers from your current data · as of {data.asOf}</div>
           </div>
@@ -149,7 +150,7 @@ export function Analyst() {
           </Button>
         )}
       </div>
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div ref={listRef} data-testid="analyst-transcript" className="analyst-transcript flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {msgs.length === 0 && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">Every number comes from a calculation on the data loaded in this app. Try:</p>
@@ -190,7 +191,6 @@ export function Analyst() {
           </div>
         ))}
         {busy && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> {checkingData ? "Checking the data…" : "Thinking…"}</div>}
-        <div ref={endRef} />
       </div>
       <form className="flex gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); void ask(input); }}>
         <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about performance, bottlenecks, plans…" className="min-h-[44px] resize-none text-sm"

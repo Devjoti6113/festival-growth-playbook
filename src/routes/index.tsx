@@ -71,7 +71,7 @@ function Overview() {
       </div>
 
       <div className="overview-funnel grid gap-6">
-        <Panel title="Funnel" subtitle="Top two rows are anonymous platform events, not people. Below are distinct external people." className="min-w-0">
+        <Panel title="Funnel" subtitle="Top two rows are anonymous platform events, not people. Below are distinct external people." className="@container min-w-0">
           <div className="space-y-2.5">
             {funnel.map((f, i) => {
               const prev = funnel[i - 1];
@@ -87,7 +87,7 @@ function Overview() {
               );
             })}
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-muted-foreground sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-muted-foreground @md:grid-cols-4">
             <div>Cost / registration <div className="num text-base text-foreground">{inr(s.totalsRates.costPerRegistration)}</div></div>
             <div>Cost / attendee <div className="num text-base text-foreground">{inr(s.totalsRates.costPerAttendee)}</div></div>
             <div>Show-up (registered) <div className="num text-base text-foreground">{pct(s.totalsRates.showUp)}</div></div>
@@ -146,7 +146,7 @@ function Overview() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="min-w-0 overflow-x-auto"><table className="campaign-summary w-full min-w-[420px] text-sm">
+          <div className="table-scroll min-w-0"><table className="campaign-summary w-full min-w-[420px] text-sm">
             <thead><tr className="text-left text-xs uppercase tracking-wider text-muted-foreground"><th className="pb-2">Campaign</th><th className="whitespace-nowrap px-2 pb-2 text-right">Cost/att.</th><th className="whitespace-nowrap px-2 pb-2 text-right">Attended</th><th className="whitespace-nowrap px-2 pb-2 text-right">Flag</th></tr></thead>
             <tbody>
               {[...s.campaigns].sort((a, b) => (a.rates.costPerAttendee ?? 1e9) - (b.rates.costPerAttendee ?? 1e9)).map((c) => (

@@ -72,7 +72,7 @@ function CampaignDetail() {
       </PageHeader>
       <p className="-mt-3 text-sm text-muted-foreground">{meta.objective} · Planned {fmtDate(meta.planned_start_at)} – {fmtDate(meta.planned_end_at)} · {c.flagReason}</p>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @6xl:grid-cols-5">
         <Stat label="Spend" value={inr(c.funnel.spend)} sub={`${pct(c.shareOfSpend, 0)} of all spend`} />
         <Stat label="Registered" value={int(c.funnel.registered)} sub={`${inr(c.rates.costPerRegistration)} each`} />
         <Stat label="Attended" value={int(c.funnel.attended)} sub={`${pct(c.shareOfAttendees, 0)} of attendees`} />
@@ -97,8 +97,8 @@ function CampaignDetail() {
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Daily marketing records" subtitle="Edit or add a day; every chart, flag and the analyst recalculate. Duplicate IDs count once." className="xl:col-span-2"
+      <div className="grid gap-6 @5xl:grid-cols-3">
+        <Panel title="Daily marketing records" subtitle="Edit or add a day; every chart, flag and the analyst recalculate. Duplicate IDs count once." className="@5xl:col-span-2"
           action={<Button size="sm" onClick={() => { setIsNew(true); setEdit({ activity_id: `AD-${id}-${Date.now().toString(36)}`, campaign_id: id, activity_date: asOf, impressions: 0, clicks: 0, reported_reach: 0, landing_page_sessions: 0, registration_starts: 0, marketing_spend_inr: 0, platform: "manual entry" }); }}><Plus className="h-4 w-4" /> Add day</Button>}>
           <div className="max-h-[420px] overflow-auto">
             <table className="w-full text-sm">

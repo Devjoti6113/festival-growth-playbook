@@ -29,4 +29,13 @@ describe("chat refresh during a pending answer", () => {
     expect(await screen.findByText("who ae you ?")).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+  it("opening a page with a saved chat never scrolls the page itself", async () => {
+    const pageScroll = vi.fn();
+    Element.prototype.scrollIntoView = pageScroll;
+    vi.stubGlobal("scrollTo", pageScroll);
+    localStorage.setItem(ANALYST_HISTORY_KEY, JSON.stringify({ version: 1, msgs: [{ role: "user", text: "hello" }, { role: "assistant", text: "Hi there" }], items: [], input: "", dataRevision: "" }));
+    render(<Analyst />);
+    expect(await screen.findByText("Hi there")).toBeInTheDocument();
+    expect(pageScroll).not.toHaveBeenCalled();
+  });
 });

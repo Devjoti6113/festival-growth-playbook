@@ -36,6 +36,9 @@ use the editor.
 - No login: shared workspace tables have no browser access (RLS on, no policies); all reads/writes go through validated server functions in `src/lib/workspace.functions.ts` — keeps grader access open without exposing tables.
 - Preserve the single analyst conversation, model context, and draft in versioned, validated browser storage after hydration; never persist loading state or automatically replay requests — refresh retains chat without requiring login.
 - Fingerprint analyst inputs with browser SHA-256 before sending each turn; reuse supplied tool evidence only for the same dataset/date/settings/tasks revision, dropping old model context but retaining the visible transcript after changes — avoids redundant lookup rounds without stale answers.
-- Render one analyst instance across responsive layouts using CSS, and save submitted questions synchronously before asynchronous work — resizing and immediate refresh must not discard conversation state.
-- Keep layout preferences browser-local and validated after hydration; size dashboard grids from their content container, not the viewport — resizing panels must not clip metrics or reset chat.
+- Render one always-mounted analyst instance (hidden with CSS, never unmounted) and save submitted questions synchronously before asynchronous work — resizing, hiding and immediate refresh must not discard conversation state.
+- The frame (menu | page | analyst) is one CSS grid in `src/styles.css` that enforces the page's minimum width and decides where the analyst sits; components only set size variables and `data-*` state — panel settings must never squeeze page content.
+- Page content sizes itself with container-query variants (`@md:` …) against `.workspace-content`, never viewport variants (`md:` …), which stay reserved for the frame and portaled dialogs/popovers — the analyst column changes the available space without changing the screen width.
+- Chat updates scroll only the transcript element; no page-level scrolling (`scrollIntoView`, `window.scrollTo`) from the analyst — it made every page open scrolled to the chat.
+- Keep layout preferences browser-local, validated after hydration, and versioned in the storage key when defaults change meaning.
 - Keep the first-visit tour dismissible and replayable through workspace controls — onboarding must never block grader access.

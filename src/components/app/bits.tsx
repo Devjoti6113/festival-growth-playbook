@@ -7,7 +7,7 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; tit
     <div className="mb-6 grid min-w-0 gap-4 border-b border-border pb-5">
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-xs uppercase tracking-[0.2em] text-primary">{eyebrow}</div>}
-        <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] @md:text-3xl @2xl:text-4xl">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
