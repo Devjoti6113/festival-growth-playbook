@@ -21,17 +21,17 @@
 - [x] Size every page's cards, forms and split panels from the space actually available (Campaigns, Campaign detail, Diagnose, Planner, Strategy, Tasks, Data).
 - [x] Keep wide tables readable beside the analyst (first column stays visible while scrolling sideways).
 - [x] Re-verify every page at 1280–1920 wide, with the analyst open/closed, at 90–120% text size and the widest panel settings.
-- [ ] Make dragging the panel dividers, the layout sliders and text selection work on the published app; verify on the live link.
+- [ ] Make dragging the panel dividers, the layout sliders and text selection work on the published app; verify on the live link. (Works in the preview; waiting for the next publish to check the live link.)
 - [x] Keep the analyst on the right at every desktop/laptop width (never below the page), with fonts and cards adapting instead of distorting.
 
 ## Change-aware, faster analyst
 
 - [x] When data, date, planner settings or tasks change mid-conversation, tell the analyst exactly what changed (before -> after) so follow-ups compare old and new instead of starting over.
 - [x] Give the analyst a compact always-current summary with every turn so common questions need no lookup round at all.
-- [ ] Keep earlier answers as "previous state" context after a change instead of discarding the conversation.
-- [ ] Verify with live questions: greeting (0 lookups), headline question (0 lookups), change data -> follow-up explains before/after.
-- [ ] Make "Thinking" clickable: show a live, step-by-step activity log (what it is checking, which data it read, what it compared) while it works and keep it expandable on the finished answer.
-- [ ] Replace the single "Thinking" label with live, specific statuses that change as work happens (Understanding the question, Reading <which data>, Comparing with previous state, Calculating, Finalising the answer).
+- [x] Keep earlier answers as "previous state" context after a change instead of discarding the conversation.
+- [x] Verify with live questions: greeting (0 lookups), headline question (0 lookups), change data -> follow-up explains before/after.
+- [x] Make "Thinking" clickable: show a live, step-by-step activity log (what it is checking, which data it read, what it compared) while it works and keep it expandable on the finished answer.
+- [x] Replace the single "Thinking" label with live, specific statuses that change as work happens (Understanding the question, Reading <which data>, Comparing with previous state, Calculating, Finalising the answer).
 
 ## Security warnings before publishing
 
@@ -39,4 +39,11 @@
 - [x] Keep the three example tasks for every first-time visitor.
 - [x] Tests and a real-browser run for saving, reload, reset, a second visitor and a second tab.
 - [x] Update the README and the submission ZIP to describe where data is saved.
-- [ ] Mark the 8 warnings fixed and confirm with a fresh security scan.
+- [x] Mark the 8 warnings fixed and confirm with a fresh security scan (basic scan clean; deep scan not re-run).
+
+## Ready next
+
+- [ ] After the next publish: on the live link, check dragging/resizing, text selection, and that edits stay in the browser with no server request.
+- [ ] Faster analyst answers: the evidence check sent two of three data answers back for a rewrite over sums of two known values (e.g. ₹93,000 + ₹59,000); accept such sums and shares without a second round.
+- [ ] Shorter greeting: the reply to "hi, who are you?" recites headline numbers; keep it to an introduction and one suggestion.
+- [ ] Offer "Download my current data as Excel" on the Data page so browser-only edits can be moved to another device.
