@@ -158,13 +158,16 @@ export function WelcomeTour({ replay, onOpenAnalyst }: { replay: number; onOpenA
     const timer = window.setTimeout(() => {
       const target = document.querySelector(`[data-tour="${step.target}"]`);
       target?.classList.add("tour-highlight");
-      target?.scrollIntoView({ behavior: "instant", block: "start" });
+      // Page steps start from the top of the page (scrolling the target itself would tuck its heading
+      // under the sticky top bar); only the analyst step may move the page, and only as far as needed.
+      if (step.target === "analyst") target?.scrollIntoView({ behavior: "instant", block: "nearest" });
+      else window.scrollTo({ top: 0, behavior: "instant" });
     }, 200);
     return () => { clearTimeout(timer); document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight")); };
   }, [step, navigate, onOpenAnalyst]);
   useEffect(() => { if (!step) return; const escape = (e: KeyboardEvent) => { if (e.key === "Escape") finish(); }; window.addEventListener("keydown", escape); return () => window.removeEventListener("keydown", escape); }, [step]);
   if (!step || index === null) return null;
-  return <section role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-description" className="welcome-tour fixed bottom-4 right-4 z-40 w-[360px] max-w-[calc(100vw-32px)] rounded-lg border border-primary bg-popover p-5 text-popover-foreground shadow-lg">
+  return <section role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-description" className="welcome-tour fixed bottom-4 left-4 z-40 w-[360px] max-w-[calc(100vw-32px)] rounded-lg border border-primary bg-popover p-5 text-popover-foreground shadow-lg">
     <div className="mb-3 flex items-center justify-between"><span className="text-xs font-medium text-primary">CAMPUSFEST · {index + 1} / {STEPS.length}</span><Button size="icon" variant="ghost" aria-label="Skip tour" onClick={finish}><X className="h-4 w-4" /></Button></div>
     <h2 id="tour-title" className="font-display text-xl font-semibold">{step.title}</h2>
     <p id="tour-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>

@@ -203,6 +203,7 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-selec
 .layout-side-only, .layout-desktop-only { display: none; }
 @media (min-width: 768px) { .layout-desktop-only { display: block; } }
 @media (min-width: 900px) { .layout-side-only { display: block; } .layout-stacked-only { display: none; } }
+body:has(.workspace-shell[data-nav="collapsed"]) .layout-menu-only { display: none; }
 @media (min-width: 900px) and (max-width: 1199.98px) { body:has(.workspace-shell[data-analyst="open"]) .layout-menu-only { display: none; } }
 
 /* ---------- Page content, sized from the space the page really has ---------- */
@@ -226,7 +227,9 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-selec
 .pin-first th:first-child::after, .pin-first td:first-child::after { content: ""; position: absolute; top: 0; bottom: 0; right: -8px; width: 8px; pointer-events: none; background: linear-gradient(90deg, var(--card-solid), transparent); }
 
 .tour-highlight { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* The tour card sits at the bottom-left of the page area, so it never covers the analyst column or its input. */
 .welcome-tour { max-height: calc(100dvh - 32px); overflow-y: auto; }
+@media (min-width: 768px) { .welcome-tour { left: calc(var(--nav-w) + 1rem); } }
 @media (max-width: 480px) {
   .workspace-header { padding-inline: 12px; }
   .workspace-header label { width: 100%; font-size: 0.7rem; }
