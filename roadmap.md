@@ -9,3 +9,4 @@
 - [x] Commit the completed submission.
 - [x] Strengthen analyst personality, decision reasoning, alternatives, and evidence guardrails; verify a live answer.
 - [x] Reuse analyst evidence on unchanged data and invalidate it after workbook, date, settings, or task changes.
+- [x] Correct the misleading waiting label and verify chat survives refresh during and after an answer, resizing, hide/show, and page navigation.

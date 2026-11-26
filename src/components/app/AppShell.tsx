@@ -1,15 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
-
-function useNarrow(px: number) {
-  const [n, setN] = useState(false);
-  useEffect(() => {
-    const f = () => setN(window.innerWidth < px);
-    f();
-    window.addEventListener("resize", f);
-    return () => window.removeEventListener("resize", f);
-  }, [px]);
-  return n;
-}
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { BarChart3, Bot, ClipboardList, Database, Flame, Gauge, Lightbulb, Megaphone, Stethoscope, X } from "lucide-react";
 import { useData } from "@/lib/store";
@@ -32,7 +21,6 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { asOf, setAsOf, dataset, overridden, snapshot } = useData();
   const [open, setOpen] = useState(true);
-  const mobile = useNarrow(1150);
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
@@ -78,15 +66,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </header>
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col min-[1150px]:flex-row">
           <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
-          {open && !mobile && (
-            <aside className="sticky top-[57px] h-[calc(100vh-57px)] w-[400px] shrink-0 border-l border-border bg-sidebar">
+          {open && (
+            <aside className="h-[80vh] w-full shrink-0 border-t border-border bg-sidebar min-[1150px]:sticky min-[1150px]:top-[57px] min-[1150px]:h-[calc(100vh-57px)] min-[1150px]:w-[400px] min-[1150px]:border-t-0 min-[1150px]:border-l">
               <Analyst />
             </aside>
           )}
         </div>
-        {open && mobile && <div className="border-t border-border bg-sidebar"><div className="h-[80vh]"><Analyst /></div></div>}
       </div>
     </div>
   );

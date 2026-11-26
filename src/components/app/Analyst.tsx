@@ -9,7 +9,7 @@ import { executeTool, type ProposedTask } from "@/lib/analyst-tools";
 import { useData } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { analystDataRevision, reusableAnalystItems, readAnalystHistory, writeAnalystHistory, type AnalystMessage } from "@/lib/analyst-history";
+import { analystDataRevision, reusableAnalystItems, readAnalystHistory, writeAnalystHistory, type AnalystHistory, type AnalystMessage } from "@/lib/analyst-history";
 
 type ToolUse = { name: string; args: string; result: string };
 type Proposal = { id: string; task: ProposedTask; state: "pending" | "created" | "discarded" };
@@ -31,10 +31,20 @@ export function Analyst() {
   const [items, setItems] = useState<Item[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [checkingData, setCheckingData] = useState(false);
   const [historyReady, setHistoryReady] = useState(false);
   const [dataRevision, setDataRevision] = useState("");
   const storageWarning = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
+  function saveHistory(history: AnalystHistory) {
+    let saved = false;
+    try { saved = writeAnalystHistory(window.localStorage, history); }
+    catch { /* Browser storage may be disabled. */ }
+    if (!saved && !storageWarning.current) {
+      storageWarning.current = true;
+      toast.error("Chat cannot be saved in this browser. Refreshing may lose it.");
+    }
+  }
   useEffect(() => {
     try {
       const saved = readAnalystHistory(window.localStorage);
@@ -64,7 +74,11 @@ export function Analyst() {
     if (!q.trim() || busy || !historyReady) return;
     setInput("");
     setBusy(true);
-    setMsgs((m) => [...m, { role: "user", text: q }]);
+    setCheckingData(false);
+    const nextMsgs: Msg[] = [...msgs, { role: "user", text: q }];
+    // Save before hashing or waiting for Gemini so even an immediate refresh retains the question.
+    saveHistory({ version: 1, msgs: nextMsgs, items, input: "", dataRevision });
+    setMsgs(nextMsgs);
     let conv: Item[] = [];
     const tools: ToolUse[] = [];
     const proposals: Proposal[] = [];
@@ -75,12 +89,15 @@ export function Analyst() {
       conv = [...reusableAnalystItems({ items, dataRevision }, revision), { role: "user", content: q }];
       setDataRevision(revision);
       setItems(conv);
+      saveHistory({ version: 1, msgs: nextMsgs, items: conv, input: "", dataRevision: revision });
       for (let i = 0; i < 10; i++) {
+        setCheckingData(false);
         const res = await step({ data: { items: conv, asOf: data.asOf } });
         if (res.error) { const error = res.error; setItems(conv); setMsgs((m) => [...m, { role: "assistant", text: error, error: true }]); return; }
         conv = [...conv, ...(res.output as Item[])];
         if (res.text) text = res.text;
         if (!res.calls.length) break;
+        setCheckingData(res.calls.some((call) => call.name !== "calculate" && call.name !== "propose_task"));
         for (const c of res.calls) {
           let args: Record<string, unknown> = {};
           try { args = JSON.parse(c.arguments) as Record<string, unknown>; } catch { /* keep empty */ }
@@ -98,6 +115,7 @@ export function Analyst() {
       setMsgs((m) => [...m, { role: "assistant", text: `Something went wrong: ${(e as Error).message}`, error: true }]);
     } finally {
       setBusy(false);
+      setCheckingData(false);
     }
   }
 
@@ -126,7 +144,7 @@ export function Analyst() {
           </div>
         </div>
         {msgs.length > 0 && (
-          <Button size="icon" variant="ghost" aria-label="Clear conversation" disabled={busy} onClick={() => { setMsgs([]); setItems([]); setInput(""); }}>
+          <Button size="icon" variant="ghost" aria-label="Clear conversation" disabled={busy} onClick={() => { saveHistory({ version: 1, msgs: [], items: [], input: "", dataRevision: "" }); setMsgs([]); setItems([]); setInput(""); setDataRevision(""); }}>
             <Trash2 className="h-4 w-4" />
           </Button>
         )}
@@ -171,7 +189,7 @@ export function Analyst() {
             ))}
           </div>
         ))}
-        {busy && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Looking at the data…</div>}
+        {busy && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> {checkingData ? "Checking the data…" : "Thinking…"}</div>}
         <div ref={endRef} />
       </div>
       <form className="flex gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); void ask(input); }}>

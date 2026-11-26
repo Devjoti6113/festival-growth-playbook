@@ -36,3 +36,4 @@ use the editor.
 - No login: shared workspace tables have no browser access (RLS on, no policies); all reads/writes go through validated server functions in `src/lib/workspace.functions.ts` — keeps grader access open without exposing tables.
 - Preserve the single analyst conversation, model context, and draft in versioned, validated browser storage after hydration; never persist loading state or automatically replay requests — refresh retains chat without requiring login.
 - Fingerprint analyst inputs with browser SHA-256 before sending each turn; reuse supplied tool evidence only for the same dataset/date/settings/tasks revision, dropping old model context but retaining the visible transcript after changes — avoids redundant lookup rounds without stale answers.
+- Render one analyst instance across responsive layouts using CSS, and save submitted questions synchronously before asynchronous work — resizing and immediate refresh must not discard conversation state.
