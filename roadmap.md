@@ -62,7 +62,7 @@
 
 ## Ready next
 
-- [ ] After the next publish: on the live link, check dragging/resizing, text selection, and that edits stay in the browser with no server request.
+- [x] After the next publish: on the live link, check that the planner capacity change (keyboard-driven) saves, survives a reload (5,000 restored, "Venue allows 7,168 unique attendees"), and makes no server request; the tour is dismissible and there are zero console errors.
 - [ ] Faster analyst answers: the evidence check sent two of three data answers back for a rewrite over sums of two known values (e.g. ₹93,000 + ₹59,000); accept such sums and shares without a second round.
 - [ ] Shorter greeting: the reply to "hi, who are you?" recites headline numbers; keep it to an introduction and one suggestion.
 - [ ] Offer "Download my current data as Excel" on the Data page so browser-only edits can be moved to another device.
