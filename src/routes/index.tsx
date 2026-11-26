@@ -142,8 +142,8 @@ function Overview() {
                 <XAxis type="number" unit="%" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
                 <YAxis type="category" dataKey="name" width={120} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `${v.toFixed(1)}%`} />
-                <Bar dataKey="spend" name="Share of spend" fill="var(--chart-4)" />
-                <Bar dataKey="attendees" name="Share of attendees" fill="var(--chart-3)" />
+                <Bar dataKey="spend" name="Share of spend" fill="var(--chart-4)" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="attendees" name="Share of attendees" fill="var(--chart-3)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

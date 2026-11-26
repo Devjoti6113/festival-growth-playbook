@@ -89,7 +89,7 @@ function CampaignDetail() {
               <YAxis yAxisId="l" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
               <YAxis yAxisId="r" orientation="right" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Bar yAxisId="r" dataKey="spend" name="Spend ₹" fill="var(--chart-4)" opacity={0.6} />
+              <Bar yAxisId="r" dataKey="spend" name="Spend ₹" fill="var(--chart-4)" opacity={0.6} radius={[4, 4, 0, 0]} />
               <Line yAxisId="l" dataKey="registrations" name="Registrations" stroke="var(--chart-2)" strokeWidth={2} dot={false} />
               <Line yAxisId="l" dataKey="identified" name="Identified" stroke="var(--chart-3)" strokeWidth={2} dot={false} />
             </ComposedChart>

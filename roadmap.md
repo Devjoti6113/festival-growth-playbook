@@ -66,3 +66,7 @@
 - [ ] Faster analyst answers: the evidence check sent two of three data answers back for a rewrite over sums of two known values (e.g. ₹93,000 + ₹59,000); accept such sums and shares without a second round.
 - [ ] Shorter greeting: the reply to "hi, who are you?" recites headline numbers; keep it to an introduction and one suggestion.
 - [ ] Offer "Download my current data as Excel" on the Data page so browser-only edits can be moved to another device.
+
+## Letter shapes and edges
+- [x] Set a narrower font whose O reads like a zero: IBM Plex Sans Condensed replaces Mona Sans; verified tabular digits still align (0/1/4/9 columns identical width), the funnel and metric columns still share edges at 951px, and all 58 tests pass.
+- [x] Make edges render smooth: text is antialiased (font-smoothing) and chart bars now have rounded ends (horizontal bars on Overview, daily bars on the campaign page); verified in light and dark at 951px and 1280px with no clipping.
