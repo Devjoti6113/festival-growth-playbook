@@ -175,14 +175,14 @@
 /* Side-by-side from tablet-landscape up: the analyst is a full-height column of its own, independent
  * of the top bar. The grid grows it toward the saved width only with space left over once the page
  * has its 460px minimum, so dragging it wider can never squeeze the page below that. */
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   .workspace-shell[data-analyst="open"] { grid-template-columns: var(--nav-w) minmax(460px, 1fr) minmax(300px, var(--analyst-width)); grid-template-rows: 1fr; }
   .workspace-shell[data-analyst="open"] .analyst-panel { grid-column: 3; grid-row: 1; position: sticky; top: 0; z-index: 25; height: 100dvh; align-self: start; border-top: 0; border-left: 1px solid var(--border); }
 }
 /* Mid-size screens cannot fit a full menu, the page and the analyst: the menu becomes its icon rail
  * while the analyst is open, and returns to the saved width as soon as the analyst is hidden. */
-@media (min-width: 900px) and (max-width: 1199.98px) {
-  .workspace-shell[data-analyst="open"] { --nav-w: 64px; }
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .workspace-shell[data-analyst="open"] { --nav-w: 64px; grid-template-columns: var(--nav-w) minmax(400px, 1fr) minmax(280px, var(--analyst-width)); }
   .workspace-shell[data-analyst="open"] .nav-expanded-only, .workspace-shell[data-analyst="open"] .nav-collapse-toggle { display: none; }
 }
 
@@ -195,16 +195,16 @@
 .panel-resizer:focus-visible { outline: none; }
 .nav-resizer { right: -7px; }
 .analyst-resizer { left: -7px; display: none; }
-@media (min-width: 900px) { .workspace-shell[data-analyst="open"] .analyst-resizer { display: flex; } }
+@media (min-width: 768px) { .workspace-shell[data-analyst="open"] .analyst-resizer { display: flex; } }
 /* While a divider is dragged: keep the resize cursor everywhere and never start a text selection. */
 body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-select: none !important; -webkit-user-select: none !important; }
 
 /* Layout controls that only matter in one arrangement (the popover lives outside the frame). */
 .layout-side-only, .layout-desktop-only { display: none; }
 @media (min-width: 768px) { .layout-desktop-only { display: block; } }
-@media (min-width: 900px) { .layout-side-only { display: block; } .layout-stacked-only { display: none; } }
+@media (min-width: 768px) { .layout-side-only { display: block; } .layout-stacked-only { display: none; } }
 body:has(.workspace-shell[data-nav="collapsed"]) .layout-menu-only { display: none; }
-@media (min-width: 900px) and (max-width: 1199.98px) { body:has(.workspace-shell[data-analyst="open"]) .layout-menu-only { display: none; } }
+@media (min-width: 768px) and (max-width: 1199.98px) { body:has(.workspace-shell[data-analyst="open"]) .layout-menu-only { display: none; } }
 
 /* ---------- Page content, sized from the space the page really has ---------- */
 /* Each stat card is its own size container, so its big number shrinks with the card instead of spilling out. */
