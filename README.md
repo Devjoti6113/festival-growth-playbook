@@ -264,7 +264,7 @@ Campaign and daily-record forms cover common in-app edits; Data also provides va
 | **Lovable hosting and secrets** | Hosts the app and holds the Gemini key | No application data is stored on the server |
 | **Browser IndexedDB / localStorage** | Sheet overrides, settings, tasks; chat and layout | Custom validated storage module, no library |
 | **SheetJS 0.20.3** | Excel parsing | Open-source library reused; custom aliases, normalization, validation, preview, and size/row limits |
-| **React, Tailwind CSS, shadcn-style primitives, Lucide** | UI and icons | Primitives reused; custom light/dark themes (GitHub-derived palette, IBM Plex Sans Condensed with tabular figures) and custom application screens |
+| **React, Tailwind CSS, shadcn-style primitives, Lucide** | UI and icons | Primitives reused; custom light/dark themes (GitHub-derived palette, Mona Sans with tabular figures) and custom application screens |
 | **remark-math / rehype-katex / KaTeX** | Inline and block math in analyst answers, including saved replies | Libraries reused with untrusted rendering, local styles/fonts and horizontally scrollable block formulas; display only, no change to calculations or stored answer text |
 | **Recharts** | Funnel/trend charts | Library reused with custom data mappings |
 | **ReportLab / Poppler** | PDF creation and visual QA | Custom three-slide generator; rendered every page for inspection |
