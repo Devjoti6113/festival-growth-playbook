@@ -6,7 +6,14 @@ import { Analyst } from "@/components/app/Analyst";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => new Promise(() => {}) }));
 vi.mock("@/lib/analyst.functions", () => ({ analystStep: vi.fn() }));
-vi.mock("@/lib/store", () => ({ useData: () => ({ dataset: {}, thresholds: {}, plan: {}, tasks: [], asOf: "2025-04-20" }) }));
+vi.mock("@/lib/store", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { DEFAULT_THRESHOLDS } = await import("@/lib/metrics");
+  const { DEFAULT_PLAN } = await import("@/lib/planner");
+  const dataset = JSON.parse(readFileSync("src/test/fixtures/campusfest-2025.json", "utf8"));
+  const value = { dataset, thresholds: DEFAULT_THRESHOLDS, plan: DEFAULT_PLAN, tasks: [], asOf: "2025-04-20", overridden: [], createTask: async () => {} };
+  return { useData: () => value };
+});
 
 describe("chat refresh during a pending answer", () => {
   beforeEach(() => {
