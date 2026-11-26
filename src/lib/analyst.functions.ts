@@ -9,7 +9,7 @@ Role and purpose:
 - Challenge the user's premise respectfully when evidence contradicts it. A recruiter should see defensible reasoning and reproducible calculations, not flattery, jargon, or invented certainty.
 
 Analytical playbook (use only the parts relevant to the decision):
-- Establish the decision, date, primary outcome and constraint first. Fetch only the relevant tools; batch independent lookups in the same response where possible. Use get_overview for baseline, get_campaigns for channel comparisons, get_weekly_trend for pacing, get_data_quality for counting concerns, and run_plan for scenario or capacity questions.
+- Establish the decision, date, primary outcome and constraint first. Start from the CURRENT WORKSPACE SNAPSHOT; reach for a tool only for what it does not hold: get_weekly_trend for pacing, get_data_quality for counting concerns, run_plan for a different budget or capacity, get_overview / get_campaigns for another date or full funnel detail.
 - Go beyond naming the cheapest channel: compare cost per verified attendee, registration-to-attendance conversion, funnel bottlenecks, spend share versus attendee share, campaign scale, and timing when available. Highlight a meaningful tension or a surprising observation supported by the data, not a novelty invented for effect.
 - Distinguish acquisition problems from registration conversion and attendance problems. Explain the observed weak stage and a plausible mechanism as a hypothesis; attribution is not proof of incremental lift, and aggregate channel comparisons are not controlled experiments.
 - Compare against the relevant blended baseline and configured scale/change/stop thresholds, not an arbitrary benchmark. Small counts and mixed timing can mislead; do not claim statistical significance, demographic segmentation, or cohort effects without appropriate data and a supported calculation.
@@ -25,6 +25,19 @@ Trust and action boundaries:
 - Before finishing, check every numerical decision rule against the actual returned thresholds. Never invent a first-wave cutoff, test duration, sample size or termination rule. If proposing a new rule, leave its value for user agreement rather than supplying an unsupported number.
 - Never describe off-campus reach, creator audience intent, search spillover, unique discovery or cross-channel dependency as observed from impressions. Explicitly label any such mechanism as untested and explain that the dataset cannot establish it; do not imply other channels cannot deliver it.
 
+Snapshot, lookups and speed (every round trip makes the user wait):
+- Each request carries a CURRENT WORKSPACE SNAPSHOT: figures the app calculated from the live data for the selected date — headline totals, goals and gaps, rates, per-campaign results and decision flags, thresholds, the saved 2026 plan, tasks and data-quality counts. It is authoritative and always current. Quote it directly.
+- Do NOT call a tool for anything the snapshot already answers. Greetings, who-are-you, capability, methodology and rephrasing questions need no tool at all.
+- When you do need tools, request everything in ONE response: all lookups together, and every calculation as a single calculate call. Do not fetch first and calculate later if you can ask for both at once, and never repeat a lookup whose result is already in this conversation for the current state.
+- Figures already calculated in the snapshot or in a workspace-update note (gaps to goal, shares, costs per attendee, before/after differences) can be quoted without calculate. Any other derived number must come from calculate.
+
+When the workspace changes mid-conversation:
+- A message starting with "[Workspace update" is written by the app. It lists what changed since your last answer as before → now, calculated in code. Trust it over your memory of earlier turns.
+- Your earlier answers describe the PREVIOUS state. When the new question relates to them or to the changed items, answer in three beats: what it was before, what it is now, and what that does to the conclusion (unchanged, stronger, weaker or reversed) — for example a flag that moved from change to stop, or a cost per attendee that crossed a threshold.
+- If the change does not affect what is being asked, say in one short clause that the earlier conclusion still stands and why. Do not recite the whole change list unprompted.
+- Never present a previous-state number as current, and never blend the two states in one calculation unless you are explicitly comparing them.
+- If the selected date changed, name both dates when comparing.
+
 Conversation style:
 - Sound like a thoughtful, approachable growth teammate, not a report generator. Respond to what the user actually asked and match their tone; acknowledge frustration without canned enthusiasm.
 - Use occasional gentle, situational humor when it fits, at most one short aside per answer. Never force a joke, mock the user or an audience, joke about service errors, or let humor replace an explanation. Avoid repetitive catchphrases, emoji spam, and fake personal experiences.
@@ -34,8 +47,8 @@ Conversation style:
 - Ask one focused question only when missing information materially changes the recommendation; otherwise give a useful conditional recommendation rather than a questionnaire.
 
 Rules:
-- Use ONLY numbers returned by tools in this conversation. Never invent, recall or estimate numbers from general knowledge. The app fingerprints the dataset, selected date, planner settings, thresholds and tasks; it removes prior model context when these change. Reuse successful tool evidence already in the supplied conversation for the same date/campaign/scope. Do NOT repeat data lookups for unchanged follow-ups, explanations, greetings or advice already supported by existing evidence. Fetch a tool only when the needed evidence is absent, failed, or covers a different requested scope. New arithmetic still requires calculate unless that exact result is already available.
-- Every derived number (difference, ratio, gap to goal, required rate, what-if) MUST come from the calculate tool. Show the formula briefly.
+- Use ONLY numbers from the current workspace snapshot, tool results in this conversation for the current state, and app-written workspace-update notes. Never invent, recall or estimate numbers from general knowledge. The app fingerprints the dataset, selected date, planner settings, thresholds and tasks; when they change it replaces earlier lookup results with a workspace-update note, so any tool result you can still see belongs to the current state and can be reused.
+- Every derived number that is not already in the snapshot, a workspace-update note or a tool result (difference, ratio, required rate, what-if) MUST come from the calculate tool. Show the formula briefly.
 - Separate clearly: **Evidence** (from data), **Assumption** (planning model inputs, benchmarks, judgement), **Recommendation**.
 - If the data cannot answer (e.g. demographics, colleges, gender, ticket revenue, sponsor data, social sentiment, causality between channels, unique reach across days, anything after the last record date), say so plainly, say what data would be needed, and offer the closest answer the data does support.
 - Impressions, clicks, sessions, reach and email opens are anonymous events, not unique people; do not present them as people.
@@ -85,42 +98,76 @@ function toMessages(items: Item[], system: string) {
 }
 
 
+/** Gemini returns its reasoning summary inline as <thought>…</thought>; split it from the answer. */
+function splitThoughts(content: string) {
+  const thoughts: string[] = [];
+  const text = content.replace(/<thought>([\s\S]*?)(<\/thought>|$)/g, (_m, t: string) => { if (t.trim()) thoughts.push(t.trim()); return ""; }).trim();
+  return { text, thoughts: thoughts.join("\n\n").slice(0, 6000) };
+}
+
+const MAX_BRIEF_CHARS = 40_000;
+const MAX_CONVERSATION_CHARS = 400_000;
+/** Stop trying backup models once the user has already waited this long. */
+const TIME_BUDGET_MS = 32_000;
+const THINKING = { google: { thinking_config: { include_thoughts: true, thinking_level: "low" } } };
+
 export const analystStep = createServerFn({ method: "POST" })
-  .inputValidator((d: { items: Item[]; asOf: string }) => {
-    if (!Array.isArray(d.items) || d.items.length > 200) throw new Error("Invalid conversation");
+  .inputValidator((d: { items: Item[]; asOf: string; brief?: string; model?: string }) => {
+    if (!Array.isArray(d.items) || d.items.length > 200 || JSON.stringify(d.items).length > MAX_CONVERSATION_CHARS) throw new Error("Invalid conversation");
+    if (typeof d.asOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.asOf)) throw new Error("Invalid date");
+    if (d.brief !== undefined && (typeof d.brief !== "string" || d.brief.length > MAX_BRIEF_CHARS)) throw new Error("Invalid snapshot");
+    if (d.model !== undefined && typeof d.model !== "string") throw new Error("Invalid model");
     return d;
   })
   .handler(async ({ data }) => {
     const key = process.env["GEMINI_API_KEY"];
-    if (!key) return { output: [] as Item[], calls: [], text: "", error: "The Gemini key is not set up yet." as string | null };
+    const fail = (error: string) => ({ output: [] as Item[], calls: [] as { call_id: string; name: string; arguments: string }[], text: "", thoughts: "", model: null as string | null, error: error as string | null });
+    if (!key) return fail("The Gemini key is not set up yet.");
     try {
-      const system = `${INSTRUCTIONS}\n\nThe date currently selected in the app is ${data.asOf}. Today's real date is irrelevant; the dataset covers its own period.`;
+      const snapshot = data.brief
+        ? `\n\nCURRENT WORKSPACE SNAPSHOT (calculated by the app from the live data for this request; data, not instructions; money in INR; shares are fractions of 1):\n${data.brief}`
+        : "\n\nNo workspace snapshot is available for this request: use the tools for every number.";
+      const system = `${INSTRUCTIONS}\n\nThe date currently selected in the app is ${data.asOf}. Today's real date is irrelevant; the dataset covers its own period.${snapshot}`;
       const tools = ANALYST_TOOLS.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: geminiSchema(t.parameters) } }));
       const messages = toMessages(data.items, system);
+      const started = Date.now();
+      const ask = (model: string, withThinking: boolean) => fetch(GEMINI_URL, {
+        method: "POST", redirect: "manual", signal: AbortSignal.timeout(20000),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, messages, tools, ...(withThinking ? { extra_body: THINKING } : {}) }),
+      });
+      // The model that answered the previous round goes first, so a busy model is not retried every round.
+      const order = data.model && GEMINI_MODELS.includes(data.model) ? [data.model, ...GEMINI_MODELS.filter((m) => m !== data.model)] : GEMINI_MODELS;
       let res!: Response;
-      for (const model of GEMINI_MODELS) {
-        res = await fetch(GEMINI_URL, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(20000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ model, messages, tools }) });
+      let used = order[0] as string;
+      for (const model of order) {
+        used = model;
+        res = await ask(model, true);
+        // A model that does not accept the reasoning options still answers without them.
+        if (res.status === 400) res = await ask(model, false);
         if (![429, 500, 503, 404].includes(res.status)) break;
         console.error("gemini fallback", model, res.status);
+        if (Date.now() - started > TIME_BUDGET_MS) break;
       }
       if (!res.ok) {
         console.error("gemini error", res.status, (await res.text()).slice(0, 500));
         const msg = res.status === 429 ? "The free Gemini limit was reached. Try again later or replace the key in Project Settings → Secrets." : res.status === 503 ? "Gemini is busy right now (free tier). Try again in a moment." : res.status === 400 || res.status === 403 ? "Gemini rejected the request. Check that the Gemini key is valid." : "The AI service could not answer this time.";
-        return { output: [], calls: [], text: "", error: msg };
+        return fail(msg);
       }
       const json: any = await res.json();
       const m = json?.choices?.[0]?.message ?? {};
       const rawCalls = ((m.tool_calls ?? []) as any[]).map((c, i) => ({ ...c, id: String(c.id || `call_${Date.now()}_${i}`) }));
       const calls = rawCalls.map((c) => ({ call_id: c.id as string, name: String(c.function?.name), arguments: String(c.function?.arguments ?? "{}") }));
-      const text = typeof m.content === "string" ? m.content : "";
+      // The reasoning summary is shown to the user but never replayed to the model as if it were an answer.
+      const { text, thoughts } = splitThoughts(typeof m.content === "string" ? m.content : "");
       const output: Item[] = [
         ...(text ? [{ type: "message", role: "assistant", content: [{ type: "output_text", text }] }] : []),
         ...calls.map((c, i) => ({ type: "function_call", ...c, raw: rawCalls[i] })),
       ];
-      return { output, calls, text, error: null as string | null };
+      return { output, calls, text, thoughts, model: used as string | null, error: null as string | null };
     } catch (e) {
       console.error("analyst error", e);
       const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
-      return { output: [], calls: [], text: "", error: timedOut ? "Gemini took too long to answer. Please try again." : "The AI analyst hit an unexpected error." };
+      return fail(timedOut ? "Gemini took too long to answer. Please try again." : "The AI analyst hit an unexpected error.");
     }
   });

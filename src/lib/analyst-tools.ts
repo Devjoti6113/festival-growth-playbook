@@ -8,13 +8,13 @@ export const ANALYST_TOOLS = [
   {
     type: "function" as const,
     name: "get_overview",
-    description: "Headline numbers for the whole festival at a date: funnel totals, goals in force at that date (target version), budget, conversion rates, walk-ins, day visitors. Use first for most questions.",
+    description: "Headline numbers for the whole festival at ANOTHER date than the one in the workspace snapshot: funnel totals, goals in force at that date (target version), budget, conversion rates, walk-ins, day visitors, every target version. The snapshot already holds these for the selected date.",
     parameters: { type: "object", properties: { as_of: { type: ["string", "null"], description: "YYYY-MM-DD end-of-day snapshot. null = date currently selected in the app." } }, required: ["as_of"], additionalProperties: false },
   },
   {
     type: "function" as const,
     name: "get_campaigns",
-    description: "Per-campaign funnel, rates, spend, cost per attendee/registration, share of spend vs attendees, the scale/change/stop flag and its reason, and each campaign's weakest funnel stage vs blended.",
+    description: "Per-campaign funnel, rates, spend, cost per attendee/registration, share of spend vs attendees, the scale/change/stop flag and its reason, and each campaign's weakest funnel stage vs blended. The snapshot already holds the main figures for the selected date; call this for another date or for the full funnel detail (impressions, clicks, sessions, waitlisted, opt-outs).",
     parameters: { type: "object", properties: { as_of: { type: ["string", "null"] }, campaign: { type: ["string", "null"], description: "Campaign id (C01) or name; null = all" } }, required: ["as_of", "campaign"], additionalProperties: false },
   },
   {
@@ -32,7 +32,7 @@ export const ANALYST_TOOLS = [
   {
     type: "function" as const,
     name: "get_tasks",
-    description: "Tasks / action items in the management tool with owner, due date, status, priority and linked campaign.",
+    description: "Full task details (description, priority, linked campaign, source). The snapshot already lists open task titles, owners, statuses and due dates.",
     parameters: { type: "object", properties: { status: { type: ["string", "null"], description: "todo | in_progress | done | blocked; null = all" } }, required: ["status"], additionalProperties: false },
   },
   {
@@ -44,8 +44,13 @@ export const ANALYST_TOOLS = [
   {
     type: "function" as const,
     name: "calculate",
-    description: "Exact arithmetic. Use for EVERY derived number you state that is not returned directly by another tool (differences, ratios, required rates, what-ifs). Supports + - * / ( ) and decimals.",
-    parameters: { type: "object", properties: { expression: { type: "string" }, label: { type: "string" } }, required: ["expression", "label"], additionalProperties: false },
+    description: "Exact arithmetic for every derived number that is not already in the workspace snapshot, a workspace-update note or a tool result (differences, ratios, required rates, what-ifs). Put ALL the expressions you need into ONE call. Supports + - * / ( ) % and decimals.",
+    parameters: {
+      type: "object",
+      properties: { expressions: { type: "array", description: "Every calculation needed for this answer", items: { type: "object", properties: { label: { type: "string" }, expression: { type: "string" } }, required: ["label", "expression"], additionalProperties: false } } },
+      required: ["expressions"],
+      additionalProperties: false,
+    },
   },
   {
     type: "function" as const,
@@ -179,8 +184,14 @@ export function executeTool(name: string, args: Record<string, unknown>, ctx: To
       return { result: out };
     }
     case "calculate": {
-      try { return { result: { label: args["label"], expression: args["expression"], value: r(calc(String(args["expression"])), 6) } }; }
-      catch (e) { return { result: { error: (e as Error).message } }; }
+      const one = (label: unknown, expression: unknown) => {
+        try { return { label, expression, value: r(calc(String(expression)), 6) }; }
+        catch (e) { return { label, expression, error: (e as Error).message }; }
+      };
+      // One call may carry every calculation an answer needs, so arithmetic costs a single round trip.
+      if (Array.isArray(args["expressions"])) return { result: { results: (args["expressions"] as { label?: unknown; expression?: unknown }[]).slice(0, 40).map((x) => one(x?.label, x?.expression)) } };
+      const single = one(args["label"], args["expression"]);
+      return { result: "error" in single ? { error: single.error } : single };
     }
     case "propose_task": {
       const p: ProposedTask = {
