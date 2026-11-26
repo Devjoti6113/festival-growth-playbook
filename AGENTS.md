@@ -34,3 +34,4 @@ use the editor.
 - Dataset = bundled original JSON asset overlaid by per-sheet rows in `dataset_sheets`; reset = delete overrides — keeps the original available for grader testing.
 - AI analyst tools execute in the browser on current data; the server function only relays to Google Gemini (OpenAI-compatible endpoint, GEMINI_API_KEY secret) — answers stay grounded in what the user sees.
 - No login: shared workspace tables have no browser access (RLS on, no policies); all reads/writes go through validated server functions in `src/lib/workspace.functions.ts` — keeps grader access open without exposing tables.
+- Preserve the single analyst conversation, model context, and draft in versioned, validated browser storage after hydration; never persist loading state or automatically replay requests — refresh retains chat without requiring login.

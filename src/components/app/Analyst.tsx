@@ -9,10 +9,11 @@ import { executeTool, type ProposedTask } from "@/lib/analyst-tools";
 import { useData } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { readAnalystHistory, writeAnalystHistory, type AnalystMessage } from "@/lib/analyst-history";
 
 type ToolUse = { name: string; args: string; result: string };
 type Proposal = { id: string; task: ProposedTask; state: "pending" | "created" | "discarded" };
-type Msg = { role: "user" | "assistant"; text: string; tools?: ToolUse[]; proposals?: Proposal[]; error?: boolean };
+type Msg = AnalystMessage;
 type Item = Record<string, unknown>;
 
 const SUGGESTIONS = [
@@ -30,22 +31,47 @@ export function Analyst() {
   const [items, setItems] = useState<Item[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [historyReady, setHistoryReady] = useState(false);
+  const storageWarning = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    try {
+      const saved = readAnalystHistory(window.localStorage);
+      if (saved) {
+        setMsgs(saved.msgs);
+        setItems(saved.items);
+        setInput(saved.input);
+      }
+    } catch { /* Browser storage may be disabled. */ }
+    setHistoryReady(true);
+  }, []);
+  useEffect(() => {
+    if (!historyReady) return;
+    let saved = false;
+    try {
+      saved = writeAnalystHistory(window.localStorage, { version: 1, msgs, items, input });
+    } catch { /* Browser storage may be disabled. */ }
+    if (!saved && !storageWarning.current) {
+      storageWarning.current = true;
+      toast.error("Chat cannot be saved in this browser. Refreshing may lose it.");
+    }
+  }, [historyReady, msgs, items, input]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
   async function ask(q: string) {
-    if (!q.trim() || busy) return;
+    if (!q.trim() || busy || !historyReady) return;
     setInput("");
     setBusy(true);
     setMsgs((m) => [...m, { role: "user", text: q }]);
     let conv: Item[] = [...items, { role: "user", content: q }];
+    setItems(conv);
     const tools: ToolUse[] = [];
     const proposals: Proposal[] = [];
     let text = "";
     try {
       for (let i = 0; i < 10; i++) {
         const res = await step({ data: { items: conv, asOf: data.asOf } });
-        if (res.error) { setItems(conv); setMsgs((m) => [...m, { role: "assistant", text: res.error!, error: true }]); return; }
+        if (res.error) { const error = res.error; setItems(conv); setMsgs((m) => [...m, { role: "assistant", text: error, error: true }]); return; }
         conv = [...conv, ...(res.output as Item[])];
         if (res.text) text = res.text;
         if (!res.calls.length) break;
@@ -63,6 +89,7 @@ export function Analyst() {
       setItems(conv);
       setMsgs((m) => [...m, { role: "assistant", text: text || "I could not produce an answer.", tools, proposals }]);
     } catch (e) {
+      setItems(conv);
       setMsgs((m) => [...m, { role: "assistant", text: `Something went wrong: ${(e as Error).message}`, error: true }]);
     } finally {
       setBusy(false);
@@ -94,7 +121,7 @@ export function Analyst() {
           </div>
         </div>
         {msgs.length > 0 && (
-          <Button size="icon" variant="ghost" aria-label="Clear conversation" onClick={() => { setMsgs([]); setItems([]); }}>
+          <Button size="icon" variant="ghost" aria-label="Clear conversation" disabled={busy} onClick={() => { setMsgs([]); setItems([]); setInput(""); }}>
             <Trash2 className="h-4 w-4" />
           </Button>
         )}
@@ -145,7 +172,7 @@ export function Analyst() {
       <form className="flex gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); void ask(input); }}>
         <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about performance, bottlenecks, plans…" className="min-h-[44px] resize-none text-sm"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(input); } }} />
-        <Button type="submit" size="icon" disabled={busy || !input.trim()} aria-label="Send"><Send className="h-4 w-4" /></Button>
+        <Button type="submit" size="icon" disabled={!historyReady || busy || !input.trim()} aria-label="Send"><Send className="h-4 w-4" /></Button>
       </form>
     </div>
   );
