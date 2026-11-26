@@ -42,6 +42,7 @@ use the editor.
 - Page content sizes itself with container-query variants (`@md:` …) against `.workspace-content`, never viewport variants (`md:` …), which stay reserved for the frame and portaled dialogs/popovers — the analyst column changes the available space without changing the screen width.
 - Chat updates scroll only the transcript element; no page-level scrolling (`scrollIntoView`, `window.scrollTo`) from the analyst — it made every page open scrolled to the chat.
 - Keep layout preferences browser-local, validated after hydration, and versioned in the storage key when defaults change meaning.
+- Theme selection uses a separate validated browser-local key after hydration and the root `dark` class; all surfaces use shared CSS tokens so navigation, dialogs and charts change together without touching workspace data.
 - Keep the first-visit tour dismissible and replayable through workspace controls — onboarding must never block grader access.
 - Keep numeric-example scope sentence-local in the analyst evidence audit, and derive limitation dates/model values from the current brief; labelled scenario inputs are not historical evidence — this prevents false alarms without weakening factual checks.
 - Render analyst math through remark-math and untrusted-mode KaTeX in the shared Markdown view, with local fonts/styles and scrollable block formulas; keep saved text untouched — this fixes old and new replies without altering evidence or calculations.

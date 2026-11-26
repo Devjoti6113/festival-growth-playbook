@@ -1,5 +1,8 @@
 # CampusFest submission audit
 
+## Professional appearance
+- [ ] Apply a light-first professional palette and a saved light/dark switch; verify both on desktop and mobile.
+
 ## Chat math display
 - [x] Render inline and block math in the shared analyst, including existing saved replies; verified the screenshot's `Historical CPA $\neq$ Marginal CPA`, fractions and scrollable narrow-screen formulas at 783px and 390px. Saved text unchanged; 12 related regression checks pass.
 
