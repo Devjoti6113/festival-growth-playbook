@@ -22,10 +22,21 @@ const historySchema = z.object({
   msgs: z.array(messageSchema),
   items: z.array(z.record(z.string(), z.unknown())),
   input: z.string(),
+  dataRevision: z.string().optional(),
 });
 
 export type AnalystMessage = z.infer<typeof messageSchema>;
 export type AnalystHistory = z.infer<typeof historySchema>;
+
+export async function analystDataRevision(context: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(context));
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function reusableAnalystItems(history: Pick<AnalystHistory, "items" | "dataRevision">, currentRevision: string) {
+  return history.dataRevision === currentRevision ? history.items : [];
+}
 
 export function readAnalystHistory(storage: Pick<Storage, "getItem">): AnalystHistory | null {
   try {

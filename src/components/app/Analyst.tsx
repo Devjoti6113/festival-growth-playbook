@@ -9,7 +9,7 @@ import { executeTool, type ProposedTask } from "@/lib/analyst-tools";
 import { useData } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { readAnalystHistory, writeAnalystHistory, type AnalystMessage } from "@/lib/analyst-history";
+import { analystDataRevision, reusableAnalystItems, readAnalystHistory, writeAnalystHistory, type AnalystMessage } from "@/lib/analyst-history";
 
 type ToolUse = { name: string; args: string; result: string };
 type Proposal = { id: string; task: ProposedTask; state: "pending" | "created" | "discarded" };
@@ -32,6 +32,7 @@ export function Analyst() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [historyReady, setHistoryReady] = useState(false);
+  const [dataRevision, setDataRevision] = useState("");
   const storageWarning = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -41,6 +42,7 @@ export function Analyst() {
         setMsgs(saved.msgs);
         setItems(saved.items);
         setInput(saved.input);
+        setDataRevision(saved.dataRevision ?? "");
       }
     } catch { /* Browser storage may be disabled. */ }
     setHistoryReady(true);
@@ -49,13 +51,13 @@ export function Analyst() {
     if (!historyReady) return;
     let saved = false;
     try {
-      saved = writeAnalystHistory(window.localStorage, { version: 1, msgs, items, input });
+      saved = writeAnalystHistory(window.localStorage, { version: 1, msgs, items, input, dataRevision });
     } catch { /* Browser storage may be disabled. */ }
     if (!saved && !storageWarning.current) {
       storageWarning.current = true;
       toast.error("Chat cannot be saved in this browser. Refreshing may lose it.");
     }
-  }, [historyReady, msgs, items, input]);
+  }, [historyReady, msgs, items, input, dataRevision]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
   async function ask(q: string) {
@@ -63,19 +65,22 @@ export function Analyst() {
     setInput("");
     setBusy(true);
     setMsgs((m) => [...m, { role: "user", text: q }]);
-    let conv: Item[] = [...items, { role: "user", content: q }];
-    setItems(conv);
+    let conv: Item[] = [];
     const tools: ToolUse[] = [];
     const proposals: Proposal[] = [];
     let text = "";
     try {
+      const ctx = { dataset: data.dataset, thresholds: data.thresholds, plan: data.plan, tasks: data.tasks, asOf: data.asOf };
+      const revision = await analystDataRevision(ctx);
+      conv = [...reusableAnalystItems({ items, dataRevision }, revision), { role: "user", content: q }];
+      setDataRevision(revision);
+      setItems(conv);
       for (let i = 0; i < 10; i++) {
         const res = await step({ data: { items: conv, asOf: data.asOf } });
         if (res.error) { const error = res.error; setItems(conv); setMsgs((m) => [...m, { role: "assistant", text: error, error: true }]); return; }
         conv = [...conv, ...(res.output as Item[])];
         if (res.text) text = res.text;
         if (!res.calls.length) break;
-        const ctx = { dataset: data.dataset, thresholds: data.thresholds, plan: data.plan, tasks: data.tasks, asOf: data.asOf };
         for (const c of res.calls) {
           let args: Record<string, unknown> = {};
           try { args = JSON.parse(c.arguments) as Record<string, unknown>; } catch { /* keep empty */ }

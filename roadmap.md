@@ -7,3 +7,5 @@
 - [x] Generate and visually inspect the 3-slide submission PDF.
 - [x] Write the transparent README with setup, assumptions, AI disclosure, and verification.
 - [x] Commit the completed submission.
+- [x] Strengthen analyst personality, decision reasoning, alternatives, and evidence guardrails; verify a live answer.
+- [x] Reuse analyst evidence on unchanged data and invalidate it after workbook, date, settings, or task changes.

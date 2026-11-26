@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { ANALYST_HISTORY_KEY, readAnalystHistory, writeAnalystHistory, type AnalystHistory } from "@/lib/analyst-history";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { webcrypto } from "node:crypto";
+import { ANALYST_HISTORY_KEY, analystDataRevision, reusableAnalystItems, readAnalystHistory, writeAnalystHistory, type AnalystHistory } from "@/lib/analyst-history";
 
 const history: AnalystHistory = {
   version: 1,
@@ -9,7 +10,21 @@ const history: AnalystHistory = {
 };
 
 describe("browser chat history", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); vi.stubGlobal("crypto", webcrypto); });
+  it("reuses evidence only for identical data and invalidates changed spend, date, settings or tasks", async () => {
+    const context = { dataset: { spend: 274000 }, asOf: "2025-04-20", thresholds: { cpa: 150 }, plan: { budget: 300000 }, tasks: [] };
+    const revision = await analystDataRevision(context);
+    const saved = { ...history, dataRevision: revision };
+    expect(reusableAnalystItems(saved, await analystDataRevision(context))).toEqual(history.items);
+    for (const changed of [
+      { ...context, dataset: { spend: 275000 } },
+      { ...context, asOf: "2025-03-20" },
+      { ...context, plan: { budget: 250000 } },
+      { ...context, thresholds: { cpa: 200 } },
+      { ...context, tasks: [{ title: "Call partners" }] },
+    ]) expect(reusableAnalystItems(saved, await analystDataRevision(changed))).toEqual([]);
+    expect(reusableAnalystItems(history, revision)).toEqual([]);
+  });
   it("restores messages, model context, tool evidence and draft after reopening", () => {
     expect(writeAnalystHistory(localStorage, history)).toBe(true);
     expect(readAnalystHistory(localStorage)).toEqual(history);
