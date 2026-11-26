@@ -12,7 +12,7 @@ import { fmtDate, inr, int, pct } from "./format";
  *   3. rendered for people in the chat's activity log.
  * Every number is calculated here in code; the model never has to derive them.
  */
-export type FactUnit = "inr" | "inr2" | "count" | "share" | "number" | "text";
+export type FactUnit = "inr" | "inr2" | "count" | "share" | "multiple" | "number" | "text";
 export type Fact = {
   /** Stable dotted path, e.g. `campaign.C02.cost_per_attendee`. */
   key: string;
@@ -36,6 +36,7 @@ export function formatFact(value: Fact["value"], unit: FactUnit): string {
     case "inr2": return inr(value, 2);
     case "count": return int(value);
     case "share": return pct(value);
+    case "multiple": return `${round(value, 2)}×`;
     default: return String(round(value, 3));
   }
 }
@@ -50,6 +51,7 @@ function formatDelta(before: Fact["value"], after: Fact["value"], unit: FactUnit
     case "inr2": return `${sign}${inr(abs, 2)}`;
     case "count": return `${sign}${int(abs)}`;
     case "share": return `${sign}${(abs * 100).toFixed(1)} pts`;
+    case "multiple": return `${sign}${round(abs, 2)}×`;
     default: return `${sign}${round(abs, 3)}`;
   }
 }
@@ -95,6 +97,7 @@ export function buildBrief(ctx: BriefInput): Fact[] {
   add("headline.waitlisted", "Waitlisted", t.waitlisted, "count", 3);
   add("headline.interested", "Interested, not decided", t.interested, "count", 3);
   add("headline.opt_outs", "Opt-outs", t.optOuts, "count", 3);
+  add("headline.identified_not_registered", "Identified people who never registered", Math.max(0, t.identified - t.registered), "count", 3);
   add("headline.no_shows", "Registered no-shows", s.eventStarted ? Math.max(0, t.registered - s.attendedRegistered) : null, "count", 2);
   add("events.impressions", "Impressions (anonymous events, not people)", t.impressions, "count", 3);
   add("events.clicks", "Clicks (anonymous events)", t.clicks, "count", 3);
@@ -120,6 +123,33 @@ export function buildBrief(ctx: BriefInput): Fact[] {
   add("thresholds.stop_min_cost_per_attendee", "Stop if cost per attendee ≥", th.stopMinCpa, "inr", 2);
   add("thresholds.stop_max_show_up", "…or show-up ≤", th.stopMaxShowUp, "share", 2);
 
+  // How the campaigns compare with each other. Handed over ready-made so an answer never has to
+  // rest on one familiar campaign or on the blended average alone.
+  const blendedCost = rates.costPerAttendee;
+  const costed = s.campaigns.filter((c) => c.rates.costPerAttendee !== null && c.funnel.attended > 0 && c.funnel.spend > 0);
+  const byCost = [...costed].sort((a, b) => (a.rates.costPerAttendee as number) - (b.rates.costPerAttendee as number));
+  const byAttendees = [...s.campaigns].sort((a, b) => b.funnel.attended - a.funnel.attended);
+  const shown = s.campaigns.filter((c) => c.rates.showUp !== null && c.funnel.registered > 0);
+  const byShowUp = [...shown].sort((a, b) => (b.rates.showUp as number) - (a.rates.showUp as number));
+  const cheapest = byCost[0];
+  const dearest = byCost[byCost.length - 1];
+  add("spread.campaigns", "Campaigns in the data", s.campaigns.length, "count", 2);
+  add("spread.campaigns_with_spend_and_attendees", "Campaigns with both spend and attendees", costed.length, "count", 3);
+  add("spread.lowest_cost_campaign", "Lowest cost per attendee · campaign", cheapest?.campaign_name ?? null, "text", 2);
+  add("spread.lowest_cost_per_attendee", "Lowest cost per attendee", round(cheapest?.rates.costPerAttendee, 2), "inr2", 2);
+  add("spread.highest_cost_campaign", "Highest cost per attendee · campaign", dearest?.campaign_name ?? null, "text", 2);
+  add("spread.highest_cost_per_attendee", "Highest cost per attendee", round(dearest?.rates.costPerAttendee, 2), "inr2", 2);
+  add("spread.highest_vs_lowest_cost", "Highest cost per attendee as a multiple of the lowest", cheapest && dearest && cheapest.rates.costPerAttendee ? round((dearest.rates.costPerAttendee as number) / cheapest.rates.costPerAttendee, 2) : null, "multiple", 3);
+  add("spread.campaigns_costlier_than_blended", "Campaigns costlier per attendee than blended", blendedCost === null ? null : costed.filter((c) => (c.rates.costPerAttendee as number) > blendedCost).length, "count", 3);
+  add("spread.largest_campaign", "Largest campaign by attendees", s.eventStarted ? byAttendees[0]?.campaign_name ?? null : null, "text", 2);
+  add("spread.largest_campaign_attendee_share", "Largest campaign's share of attendees", round(s.eventStarted ? byAttendees[0]?.shareOfAttendees : null, 4), "share", 3);
+  add("spread.top_two_attendee_share", "Two largest campaigns' share of attendees", s.eventStarted && byAttendees.length > 1 ? round((byAttendees[0]?.shareOfAttendees ?? 0) + (byAttendees[1]?.shareOfAttendees ?? 0), 4) : null, "share", 3);
+  add("spread.walk_in_share_of_attendees", "Walk-ins' share of attendees", t.attended > 0 ? round(s.walkIns / t.attended, 4) : null, "share", 3);
+  add("spread.highest_show_up_campaign", "Highest show-up · campaign", s.eventStarted ? byShowUp[0]?.campaign_name ?? null : null, "text", 3);
+  add("spread.highest_show_up", "Highest show-up", round(s.eventStarted ? byShowUp[0]?.rates.showUp : null, 4), "share", 3);
+  add("spread.lowest_show_up_campaign", "Lowest show-up · campaign", s.eventStarted ? byShowUp[byShowUp.length - 1]?.campaign_name ?? null : null, "text", 3);
+  add("spread.lowest_show_up", "Lowest show-up", round(s.eventStarted ? byShowUp[byShowUp.length - 1]?.rates.showUp : null, 4), "share", 3);
+
   const weak = bottlenecks(s);
   for (const c of s.campaigns) {
     const k = `campaign.${c.campaign_id}`;
@@ -142,6 +172,11 @@ export function buildBrief(ctx: BriefInput): Fact[] {
     add(`${k}.cost_per_attendee`, `${n} · cost per attendee`, round(c.rates.costPerAttendee, 2), "inr2", 2);
     add(`${k}.share_of_spend`, `${n} · share of spend`, round(c.shareOfSpend, 4), "share", 3);
     add(`${k}.share_of_attendees`, `${n} · share of attendees`, round(c.shareOfAttendees, 4), "share", 3);
+    add(`${k}.attendee_share_minus_spend_share`, `${n} · attendee share minus spend share`, c.shareOfAttendees === null || c.shareOfSpend === null ? null : round(c.shareOfAttendees - c.shareOfSpend, 4), "share", 3);
+    add(`${k}.cost_vs_blended`, `${n} · cost per attendee as a multiple of blended`, c.rates.costPerAttendee !== null && blendedCost ? round(c.rates.costPerAttendee / blendedCost, 2) : null, "multiple", 3);
+    add(`${k}.rank_by_attendees`, `${n} · rank by attendees (1 = most)`, s.eventStarted ? byAttendees.findIndex((x) => x.campaign_id === c.campaign_id) + 1 : null, "number", 3);
+    add(`${k}.rank_by_cost_per_attendee`, `${n} · rank by cost per attendee (1 = cheapest)`, byCost.findIndex((x) => x.campaign_id === c.campaign_id) + 1 || null, "number", 3);
+    add(`${k}.no_shows`, `${n} · registered no-shows`, s.eventStarted ? Math.max(0, c.funnel.registered - c.attendedRegistered) : null, "count", 3);
     add(`${k}.decision`, `${n} · decision flag`, c.flag, "text", 2);
     add(`${k}.decision_reason`, `${n} · reason for flag`, c.flagReason, "text", 3);
     add(`${k}.weakest_stage`, `${n} · weakest funnel stage vs blended`, b ? `${b.stage}: ${pct(b.value)} vs ${pct(b.blended)} blended` : null, "text", 3);
@@ -160,7 +195,7 @@ export function buildBrief(ctx: BriefInput): Fact[] {
   add("plan.limiting_factor", "2026 plan · limiting factor", plan.capacity.binding, "text", 2);
   add("plan.elasticity_base", "2026 plan · base response elasticity (assumption)", ctx.plan.elasticityBase, "number", 3);
   add("plan.elasticity_stretch", "2026 plan · stretch response elasticity (assumption)", ctx.plan.elasticityStretch, "number", 3);
-  add("plan.max_scale", "2026 plan · maximum scale × 2025 spend (assumption)", ctx.plan.maxScale, "number", 3);
+  add("plan.max_scale", "2026 plan · maximum scale × 2025 spend (assumption)", ctx.plan.maxScale, "multiple", 3);
   add("plan.show_up_assumption", "2026 plan · pre-event show-up assumption", ctx.plan.showUpAssumption, "share", 3);
   for (const idea of plan.stretch.ideas) add(`plan.idea.${idea.key}`, `2026 plan · ${idea.name} · modelled attendees`, round(idea.attendees, 0), "count", 3);
 

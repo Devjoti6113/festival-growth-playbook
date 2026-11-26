@@ -4,19 +4,27 @@ export const ANALYST_HISTORY_KEY = "campusfest.analyst.history.v1";
 
 /** One entry in an answer's activity log: what the analyst did, in order. */
 const stepSchema = z.object({
-  kind: z.enum(["prepare", "change", "think", "read", "calc", "plan", "task", "error"]),
+  kind: z.enum(["prepare", "change", "think", "read", "calc", "plan", "task", "check", "revise", "error"]),
   label: z.string(),
   detail: z.string().optional(),
   ms: z.number().optional(),
 });
 const changeSchema = z.object({ key: z.string(), label: z.string(), before: z.string(), after: z.string(), delta: z.string().nullable(), rank: z.union([z.literal(1), z.literal(2), z.literal(3)]) });
-const factSchema = z.object({ key: z.string(), label: z.string(), value: z.union([z.number(), z.string(), z.null()]), unit: z.enum(["inr", "inr2", "count", "share", "number", "text"]), rank: z.union([z.literal(1), z.literal(2), z.literal(3)]) });
+const factSchema = z.object({ key: z.string(), label: z.string(), value: z.union([z.number(), z.string(), z.null()]), unit: z.enum(["inr", "inr2", "count", "share", "multiple", "number", "text"]), rank: z.union([z.literal(1), z.literal(2), z.literal(3)]) });
+
+/** Result of the code-run evidence check on an answer (see analyst-rigor.ts). */
+const auditSchema = z.object({
+  checked: z.number(), data: z.number(), calculated: z.number(), given: z.number(),
+  assumptions: z.array(z.string()), untraced: z.array(z.string()), missing: z.array(z.string()),
+  revised: z.boolean().optional(),
+});
 
 const messageSchema = z.object({
   // "notice" = written by the app when the workspace changed between two answers.
   role: z.enum(["user", "assistant", "notice"]),
   text: z.string(),
   steps: z.array(stepSchema).optional(),
+  audit: auditSchema.optional(),
   elapsedMs: z.number().optional(),
   changes: z.array(changeSchema).optional(),
   hiddenChanges: z.number().optional(),
