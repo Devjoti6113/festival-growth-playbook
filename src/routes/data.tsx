@@ -19,9 +19,9 @@ export const Route = createFileRoute("/data")({
   head: () => ({
     meta: [
       { title: "Data · CampusFest Growth Center" },
-      { name: "description", content: "Validate and upload a changed Excel workbook, edit any sheet, inspect impacts and restore the original data." },
+      { name: "description", content: "Validate and upload a changed Excel workbook, edit any sheet, inspect impacts and restore the original data. Changes stay in your browser." },
       { property: "og:title", content: "Data · CampusFest Growth Center" },
-      { property: "og:description", content: "Validate and upload a changed Excel workbook, edit any sheet, inspect impacts and restore the original data." },
+      { property: "og:description", content: "Validate and upload a changed Excel workbook, edit any sheet, inspect impacts and restore the original data. Changes stay in your browser." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -29,11 +29,16 @@ export const Route = createFileRoute("/data")({
   component: DataPage,
 });
 
+const changedAt = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+};
+
 type UploadPreview = { name: string; result: ParseResult; snapshot: Snapshot | null };
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
 function DataPage() {
-  const { dataset, overridden, replaceAll, resetAll, saveSheet, thresholds } = useData();
+  const { dataset, overridden, savedInBrowser, replaceAll, resetAll, saveSheet, thresholds } = useData();
   const [upload, setUpload] = useState<UploadPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<SheetKey>("daily");
@@ -55,7 +60,7 @@ function DataPage() {
   async function confirmUpload() {
     if (!upload?.result.dataset) return;
     setBusy(true);
-    try { await replaceAll(upload.result.dataset, `${upload.name}: validated ${Object.values(upload.result.counts).reduce((a, b) => a + b, 0)} rows`); toast.success("Workbook saved — every screen recalculated"); setUpload(null); }
+    try { await replaceAll(upload.result.dataset, `${upload.name}: validated ${Object.values(upload.result.counts).reduce((a, b) => a + b, 0)} rows`); toast.success("Workbook saved in this browser — every screen recalculated"); setUpload(null); }
     catch (e) { toast.error((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -82,7 +87,7 @@ function DataPage() {
     finally { setBusy(false); }
   }
   async function reset() {
-    if (!window.confirm("Remove every uploaded file and sheet edit, and restore the original 2025 workbook? Tasks and planner settings stay unchanged.")) return;
+    if (!window.confirm("Remove every uploaded file and sheet edit saved in this browser, and restore the original 2025 workbook? Tasks and planner settings stay unchanged.")) return;
     setBusy(true);
     try { await resetAll(); toast.success("Original 2025 data restored"); setUpload(null); }
     catch (e) { toast.error((e as Error).message); }
@@ -94,6 +99,7 @@ function DataPage() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="One dataset → every calculation" title="Data & audit controls"><Tag tone={overridden.length ? "primary" : "muted"}>{overridden.length ? `${overridden.length} sheet overrides` : "Original 2025 data"}</Tag></PageHeader>
+      {!savedInBrowser && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">This browser is blocking site storage, so uploads, edits, settings and tasks will last only until this tab is closed. Use a normal (non-private) window to keep them.</p>}
       <div className="grid gap-4 @xl:grid-cols-3"><Stat label="Current verified attendees" value={int(current.totals.attended)} sub={`${int(current.walkIns)} walk-ins`} /><Stat label="Current registrations" value={int(current.totals.registered)} sub="Distinct external people" /><Stat label="Current net spend" value={inr(current.totals.spend)} sub="Includes negative vendor credits" /></div>
 
       <Panel title="Upload a changed Excel workbook" subtitle="Nothing is replaced until validation and review. Use the original nine worksheet names and columns; aliases from the field guide are accepted. Maximum 15 MB and 50,000 rows per sheet.">
@@ -109,8 +115,8 @@ function DataPage() {
         {checkedSnap && <p className="mt-3 text-sm text-muted-foreground">Checked result: <span className="num text-foreground">{int(checkedSnap.totals.attended)}</span> attendees, <span className="num text-foreground">{int(checkedSnap.totals.registered)}</span> registrations, <span className="num text-foreground">{inr(checkedSnap.totals.spend)}</span> net spend.</p>}
       </Panel>
 
-      <Panel title="Worksheet status" subtitle="Overrides persist in the shared workspace. Reset removes only data overrides, never tasks or planner settings.">
-        <div className="table-scroll"><table className="w-full min-w-[600px] text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-2">Sheet</th><th className="pb-2 text-right">Rows</th><th className="pb-2">Source</th><th className="pb-2">Last changed</th></tr></thead><tbody>{SHEET_KEYS.map((k) => { const value = dataset[k]; const over = overridden.find((o) => o.sheet === k); return <tr key={k} className="border-t border-border"><td className="py-2">{SHEET_LABELS[k]}</td><td className="num text-right">{Array.isArray(value) ? int(value.length) : 1}</td><td className="py-2">{over ? <Tag tone="primary">{over.source}</Tag> : <Tag>Original</Tag>}</td><td className="py-2 text-xs text-muted-foreground">{over?.updated_at ?? "—"}</td></tr>; })}</tbody></table></div>
+      <Panel title="Worksheet status" subtitle="Uploads and edits are saved in this browser only, so every visitor starts from the original 2025 data and nobody else can change yours. Reset removes only data changes, never tasks or planner settings.">
+        <div className="table-scroll"><table className="w-full min-w-[600px] text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-2">Sheet</th><th className="pb-2 pr-4 text-right">Rows</th><th className="pb-2 pr-4">Source</th><th className="pb-2 pr-4">Last changed</th><th className="pb-2">Change note</th></tr></thead><tbody>{SHEET_KEYS.map((k) => { const value = dataset[k]; const over = overridden.find((o) => o.sheet === k); return <tr key={k} className="border-t border-border"><td className="py-2">{SHEET_LABELS[k]}</td><td className="num pr-4 text-right">{Array.isArray(value) ? int(value.length) : 1}</td><td className="py-2 pr-4">{over ? <Tag tone="primary">{over.source}</Tag> : <Tag>Original</Tag>}</td><td className="whitespace-nowrap py-2 pr-4 text-xs text-muted-foreground">{over ? changedAt(over.updated_at) : "—"}</td><td className="py-2 text-xs text-muted-foreground">{over?.note || "—"}</td></tr>; })}</tbody></table></div>
         <Button className="mt-4" variant="destructive" size="sm" onClick={reset} disabled={busy}><RotateCcw className="h-4 w-4" /> Reset to original 2025 data</Button>
       </Panel>
     </div>

@@ -4,7 +4,7 @@
 - **City:** Bengaluru
 - **Historical dataset:** CampusFest 2025, 15 January–20 April 2025
 - **2026 planning budget:** ₹3,00,000, equal to the revised 2025 plan
-- **Product preview:** https://id-preview--3778edf1-5e74-4e1a-8c06-0fd5638a5d1c.lovable.app
+- **Working product:** https://festival-growth-playbook.lovable.app (no login required)
 
 ## Submission contents
 
@@ -13,6 +13,8 @@
 3. **This README:** research, assumptions, calculations, data sources, prioritization, setup, tools, verification, and limitations.
 
 The original workbook remains available in **Data → Download original Excel**. **Reset to original 2025 data** removes uploaded/edited sheet overrides without deleting tasks or planner settings.
+
+Uploads, sheet edits, planner settings, tasks, and the analyst conversation are saved **in the visitor's own browser**. Every new visitor therefore starts from the original 2025 data, and nobody can read, change, or erase another visitor's work (see §9, *Where data is stored*).
 
 ## 1. Product workflow
 
@@ -24,7 +26,7 @@ The original workbook remains available in **Data → Download original Excel**.
 | **Diagnose** | Find each campaign's weakest stage versus blended conversion; inspect no-shows, cancellations, opt-outs, recent changes, and data-quality exclusions. |
 | **2026 Planner** | Change budget, response curves, scale limits, idea assumptions, and 3,000–5,000/day venue capacity; save the model and inspect actual allocations. |
 | **Strategy** | See observed audience pools, five ranked bets, model contributions, resources, tests, KPIs, risks, and Scale/Change/Stop rules; send a test to Tasks. |
-| **Tasks** | Create/edit/delete persistent actions with owner, deadline, priority, status, and linked campaign. Analyst proposals appear only after confirmation. |
+| **Tasks** | Create/edit/delete actions (kept after refresh) with owner, deadline, priority, status, and linked campaign. Analyst proposals appear only after confirmation. |
 | **Data** | Validate and preview an Excel replacement before saving; edit any sheet as validated JSON; see metric impacts; inspect overrides; restore original data. |
 | **AI Growth Analyst** | Ask data questions and follow-ups, inspect tool calls and arithmetic, run planning what-ifs, and confirm proposed tasks. |
 
@@ -193,11 +195,20 @@ The prompt requires evidence versus assumption versus recommendation, concise fo
 
 A live tested answer after the +₹1,000 workbook edit correctly reported ₹2,75,000, ₹25,000 remaining, ₹98.21/registration, and ₹134.15/attendee. This was an external AI call, not a hardcoded response.
 
+**Guardrails added on top of the prompt (code, not model goodwill):**
+
+- **Evidence check on every answer.** Before an answer is shown, each rupee amount, percentage, multiple, and count in it is matched against the current snapshot, the lookups run for that question, and numbers the user supplied; a rupee figure is never confirmed by a head count, nor a percentage by an amount. Figures reproducible by simple arithmetic on traced figures pass as calculations. If a figure cannot be traced, or a question about all campaigns leaves campaigns out, the draft is sent back **once** for correction; anything still untraceable is listed under the answer as unverified instead of being hidden.
+- **No lazy answers.** The instructions require covering every campaign when the question is about all of them, giving one verdict rather than a menu, looking behind averages, arguing against its own conclusion, and re-checking the data before conceding or holding a position when challenged.
+- **Change awareness.** A compact, always-current summary of the data accompanies each question, so greetings and headline questions need no lookup. When the workbook, as-of date, thresholds, planner settings, or tasks change mid-conversation, the analyst is told exactly what moved (before → after) and earlier evidence is no longer reused.
+- **Visible work.** While it works, the chat shows specific steps (reading which worksheets, comparing with the previous state, calculating, checking figures); the step list stays expandable on the finished answer.
+- **Trust boundary.** The analyst's rules are assembled on the server. Text arriving from the browser — the data summary, earlier answers, lookup results — is passed only as reference material and cannot replace those rules.
+- **Conversation memory.** The chat, its context, and an unsent draft are kept in the browser after refresh; a pending request is never replayed automatically. The trash icon clears it.
+
 ## 9. Setup and operation
 
 ### Run locally
 
-Requirements: Bun, and a configured Lovable Cloud backend for persistence.
+Requirements: Bun. No database is needed.
 
 ```bash
 bun install
@@ -205,6 +216,15 @@ bun dev
 ```
 
 Add `GEMINI_API_KEY` in **Project Settings → Secrets**. Do not put it in source or a `VITE_*` variable. Without the key, all analytics still work and the analyst says that setup is missing.
+
+### Where data is stored
+
+- **Original dataset:** bundled with the app and never modified.
+- **Uploads, sheet edits, planner settings, thresholds, tasks:** the visitor's browser (IndexedDB), validated again on every read. If a browser refuses storage (some private windows), the app still works for the open tab and the Data page says that nothing will be kept.
+- **Analyst conversation and layout preferences:** the visitor's browser (localStorage).
+- **Server:** stores no application data. Its only job is relaying analyst requests to Gemini with the secret key.
+
+There is deliberately no login. Because nothing is shared on a server, one visitor cannot see, alter, or wipe another's work, and a grader always opens the original numbers used in the slides. The trade-off is that work does not sync between people or devices, and clearing browser data removes it.
 
 ### Verify
 
@@ -223,7 +243,7 @@ The PDF generator calls `scripts/export_submission_data.ts`, so the deck uses th
 2. Change rows while preserving required worksheets/columns.
 3. Upload on **Data**. Files over 15 MB or sheets over 50,000 rows are rejected; missing sheets/columns and invalid numbers block replacement.
 4. Review row counts and attendee/registration/spend impacts.
-5. Confirm replacement. One multi-row database upsert saves the workbook override.
+5. Confirm replacement. All nine sheets are saved to browser storage in one all-or-nothing step.
 6. Verify any screen or ask the analyst.
 7. Reset to restore the bundled original.
 
@@ -236,29 +256,32 @@ Campaign and daily-record forms cover common in-app edits; Data also provides va
 | **Lovable AI** | Accelerated application coding, interface prototyping, debugging, tests, and document generation | AI output was reviewed, edited, and audited; strategy inputs and calculations were not accepted without executable checks |
 | **Google Gemini** | Embedded analyst reasoning and tool-selection | Custom system instructions, tool schema, browser-side data execution, error handling, and user-confirmation workflow |
 | **Assignment workbook** | All historical facts | Original retained unchanged for reset/testing; normalized copy used for calculations |
-| **TanStack Start/Router/Query** | Application, server functions, navigation, data refresh | Starter reused; routes and workspace functions custom |
-| **Lovable Cloud** | Persistent sheet overrides, settings, tasks, change history | Custom schema access and validated no-login shared-workspace functions |
+| **TanStack Start/Router/Query** | Application, navigation, data refresh, one server function | Starter reused; routes custom; the single server function relays analyst requests to Gemini |
+| **Lovable hosting and secrets** | Hosts the app and holds the Gemini key | No application data is stored on the server |
+| **Browser IndexedDB / localStorage** | Sheet overrides, settings, tasks; chat and layout | Custom validated storage module, no library |
 | **SheetJS 0.20.3** | Excel parsing | Open-source library reused; custom aliases, normalization, validation, preview, and size/row limits |
 | **React, Tailwind CSS, shadcn-style primitives, Lucide** | UI and icons | Primitives reused; custom dark editorial command-center theme and application screens |
 | **Recharts** | Funnel/trend charts | Library reused with custom data mappings |
 | **ReportLab / Poppler** | PDF creation and visual QA | Custom three-slide generator; rendered every page for inspection |
-| **Vitest / Playwright** | Regression and end-to-end checks | Custom original-data, mutation, planner, parser, analyst, task, and upload tests |
+| **Vitest / Playwright / fake-indexeddb** | Regression and end-to-end checks | Custom original-data, mutation, planner, parser, analyst, task, storage, and upload tests |
 
 No external strategy template was used. No AI provider output is treated as a source of historical facts.
 
 ## 11. Verification evidence
 
-- **25 automated tests passed** across four files: original baseline, as-of target switch, exact duplicate/repeat scans, external/internal/test exclusion, denied/pending/unverified scans, non-event-day scans, latest status, spend edits, planner response to changed data, small-budget allocation, unspent scale caps, STOP allocation, capacity monotonicity, five ranked bets, original Excel round-trip, invalid workbook rejection, arithmetic safety, unsupported dates, and task confirmation.
+- **52 automated tests passed** across nine files: original baseline, as-of target switch, exact duplicate/repeat scans, external/internal/test exclusion, denied/pending/unverified scans, non-event-day scans, latest status, spend edits, planner response to changed data, small-budget allocation, unspent scale caps, STOP allocation, capacity monotonicity, five ranked bets, original Excel round-trip, invalid workbook rejection, arithmetic safety, unsupported dates, task confirmation, chat surviving refresh, layout preferences, the analyst evidence check (made-up figures, omitted campaigns), change detection, and browser storage (edits survive reload, a new browser starts from the original, reset keeps tasks and settings, invalid sheets and tasks are rejected, damaged records are skipped).
 - **Independent Python cross-check passed:** a separate standard-library implementation reproduced 2,050 attendees, 125 walk-ins, 2,800 registrations, 3,625 identified people, 2,500 confirmed, ₹2,74,000 spend, and both event-day totals.
 - **TypeScript check passed. Preview build passed.**
 - **Live browser audit passed:** Overview values; 14/15 March target switch; Diagnose; Planner save/restore; five Strategy bets; task create/read/delete; changed Excel validation/save; Overview recalculation; analyst answer from changed spend; reset. **Zero console or page errors.**
+- **Storage audit in a real browser passed (14 of 14 checks):** three starter tasks on first visit; a created task and a deleted starter both persist after reload; planner capacity 5,000 persists; a +₹1,000 sheet edit shows ₹2,75,000 after reload; a second visitor still sees ₹2,74,000 and the original tasks; a second tab updates itself; reset restores ₹2,74,000 and leaves tasks and settings alone; a full nine-sheet Excel upload persists; **no server request was made for workspace data**; zero console or page errors.
+- **Analyst checks passed live:** "rank every campaign and tell me what to cut" covered all seven campaigns with a verdict and every figure traced; a pushback ("Creator Partners is clearly the best") was re-checked against the data and the position held, with one untraceable figure flagged as unverified.
 - **PDF QA:** exactly three 16:9 pages; all rendered and inspected, including table bottoms, footers, name, thresholds, and AI workflow. No clipped or missing required section was found.
 
 ## 12. Known limitations
 
 1. Forecasts are scenario models, not causal forecasts. Elasticities, idea lifts, penalties, recovery, confidence, and speed need real pilots.
 2. Attribution uses recorded registration/first-touch fields; it does not prove incrementality or de-duplicate cross-channel influence beyond person IDs.
-3. A shared no-login workspace is deliberate for grader access; all users share tasks, settings, and edits. Tables have no direct browser access and saves go through validated server functions.
+3. No login and no shared server data: uploads, edits, settings, and tasks live in each visitor's browser. That keeps grader access open and safe, but work does not sync across people or devices and is lost if browser data is cleared. A real team deployment would add sign-in and per-team storage.
 4. Gemini free-tier quotas and service availability can interrupt chat. A 20-second timeout and clear error prevent indefinite waiting; local analytics are unaffected.
 5. The workbook lacks city-market size, college names, demographics, ticket/sponsor revenue, and causal holdouts. The analyst should say those cannot be answered.
 6. The model holds walk-ins constant and uses observed peak-day share for capacity; changed event-day patterns require recalculation from new check-ins.

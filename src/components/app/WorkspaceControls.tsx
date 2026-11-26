@@ -140,7 +140,7 @@ const STEPS = [
   { title: "Compare and diagnose", text: "Campaigns compares cost and attendance. Diagnose separates drop-offs, no-shows and data-quality exclusions.", to: "/campaigns", target: "content" },
   { title: "Build a 2026 scenario", text: "Adjust budget, venue capacity and assumptions in the Planner. Forecasts are scenarios, not guarantees.", to: "/planner", target: "content" },
   { title: "Turn decisions into work", text: "Strategy ranks the growth bets. Tasks keeps actions, owners and deadlines together.", to: "/tasks", target: "content" },
-  { title: "Try your own data", text: "Upload a changed Excel workbook or edit a sheet. Preview the impact, then save. Reset restores the original workbook.", to: "/data", target: "content" },
+  { title: "Try your own data", text: "Upload a changed Excel workbook or edit a sheet. Preview the impact, then save. Your changes stay in this browser only, and Reset restores the original workbook.", to: "/data", target: "content" },
   { title: "Your analyst, your workspace", text: "Ask the analyst about the current data. Chat stays in this browser after refresh. Drag the divider lines, or use Adjust layout, to make room; the question-mark button replays this tour.", to: "/", target: "analyst" },
 ] as const;
 

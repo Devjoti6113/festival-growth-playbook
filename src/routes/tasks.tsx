@@ -16,9 +16,9 @@ export const Route = createFileRoute("/tasks")({
   head: () => ({
     meta: [
       { title: "Tasks · CampusFest Growth Center" },
-      { name: "description", content: "Persistent campaign action items with owners, deadlines, status, priority and analyst confirmation." },
+      { name: "description", content: "Campaign action items with owners, deadlines, status and priority, kept in your browser and confirmed before the analyst adds any." },
       { property: "og:title", content: "Tasks · CampusFest Growth Center" },
-      { property: "og:description", content: "Persistent campaign action items with owners, deadlines, status, priority and analyst confirmation." },
+      { property: "og:description", content: "Campaign action items with owners, deadlines, status and priority, kept in your browser and confirmed before the analyst adds any." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -63,7 +63,7 @@ function Tasks() {
         <Select value={filter} onValueChange={setFilter}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="todo">To do</SelectItem><SelectItem value="in_progress">In progress</SelectItem><SelectItem value="done">Done</SelectItem><SelectItem value="blocked">Blocked</SelectItem></SelectContent></Select>
         <Button size="sm" onClick={() => start()}><Plus className="h-4 w-4" /> New task</Button>
       </PageHeader>
-      <Panel title={`${visible.length} task${visible.length === 1 ? "" : "s"}`} subtitle="Manual and analyst-proposed actions share this list. Analyst tasks appear only after confirmation in the chat.">
+      <Panel title={`${visible.length} task${visible.length === 1 ? "" : "s"}`} subtitle="Manual and analyst-proposed actions share this list, saved in this browser. Analyst tasks appear only after confirmation in the chat.">
         {visible.length === 0 ? <div className="rounded border border-dashed border-border py-12 text-center"><p className="text-sm text-muted-foreground">No tasks in this view.</p><Button className="mt-3" variant="secondary" size="sm" onClick={() => start()}>Create the first task</Button></div> : <ul className="divide-y divide-border">{visible.map((t) => <li key={t.id} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="font-medium">{t.title}</h3><Tag tone={t.source === "ai" ? "info" : "muted"}>{t.source === "ai" ? "AI · confirmed" : "Manual"}</Tag></div>

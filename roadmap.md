@@ -32,3 +32,11 @@
 - [ ] Verify with live questions: greeting (0 lookups), headline question (0 lookups), change data -> follow-up explains before/after.
 - [ ] Make "Thinking" clickable: show a live, step-by-step activity log (what it is checking, which data it read, what it compared) while it works and keep it expandable on the finished answer.
 - [ ] Replace the single "Thinking" label with live, specific statuses that change as work happens (Understanding the question, Reading <which data>, Comparing with previous state, Calculating, Finalising the answer).
+
+## Security warnings before publishing
+
+- [x] Remove the open server endpoints: uploads, edits, settings and tasks are saved in each visitor's browser, with no login.
+- [x] Keep the three example tasks for every first-time visitor.
+- [x] Tests and a real-browser run for saving, reload, reset, a second visitor and a second tab.
+- [x] Update the README and the submission ZIP to describe where data is saved.
+- [ ] Mark the 8 warnings fixed and confirm with a fresh security scan.

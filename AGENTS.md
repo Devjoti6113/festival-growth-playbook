@@ -31,9 +31,10 @@ use the editor.
 
 ## Project rules
 - All metrics come from `src/lib/metrics.ts` (pure, as-of-date snapshot); dashboard, planner, analyst tools and slides must reuse it — one source of numbers keeps outputs consistent and testable.
-- Dataset = bundled original JSON asset overlaid by per-sheet rows in `dataset_sheets`; reset = delete overrides — keeps the original available for grader testing.
+- Dataset = bundled original JSON asset overlaid by per-sheet overrides saved in the visitor's browser; reset = delete overrides — keeps the original available for grader testing.
 - AI analyst tools execute in the browser on current data; the server function only relays to Google Gemini (OpenAI-compatible endpoint, GEMINI_API_KEY secret) — answers stay grounded in what the user sees.
-- No login: shared workspace tables have no browser access (RLS on, no policies); all reads/writes go through validated server functions in `src/lib/workspace.functions.ts` — keeps grader access open without exposing tables.
+- No login and no server-side workspace: sheet overrides, settings and tasks live only in browser IndexedDB through `src/lib/workspace-local.ts`, re-validated on every read; never add a server function or table policy that reads or writes workspace data without verifying a signed-in caller — a record anyone can reach cannot be protected, and per-browser storage keeps grader access open with nothing to attack.
+- The analyst relay is the only server function; the earlier workspace tables stay locked (RLS on, no policies) and unused — do not read or write them from app code.
 - Preserve the single analyst conversation, model context, and draft in versioned, validated browser storage after hydration; never persist loading state or automatically replay requests — refresh retains chat without requiring login.
 - Fingerprint analyst inputs with browser SHA-256 before sending each turn; reuse supplied tool evidence only for the same dataset/date/settings/tasks revision, dropping old model context but retaining the visible transcript after changes — avoids redundant lookup rounds without stale answers.
 - Render one always-mounted analyst instance (hidden with CSS, never unmounted) and save submitted questions synchronously before asynchronous work — resizing, hiding and immediate refresh must not discard conversation state.
