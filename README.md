@@ -11,6 +11,7 @@
 1. **Working product:** analytics dashboard, campaign management, diagnosis, editable 2026 planner, ranked strategy, persistent tasks, Excel upload/edit/reset, and embedded AI analyst.
 2. **Exactly three strategy slides:** `Devjoti_Datta_CampusFest_Strategy.pdf`.
 3. **This README:** research, assumptions, calculations, data sources, prioritization, setup, tools, verification, and limitations.
+4. **Complete source code:** `Devjoti_Datta_CampusFest_Source_Code.zip`, including the application, tests, original workbook/data, PDF scripts, dependency lockfile, and local setup instructions. Dependencies, build output, repository history, and private environment values are excluded.
 
 The original workbook remains available in **Data → Download original Excel**. **Reset to original 2025 data** removes uploaded/edited sheet overrides without deleting tasks or planner settings.
 
@@ -212,14 +213,16 @@ A live tested answer after the +₹1,000 workbook edit correctly reported ₹2,7
 
 ### Run locally
 
-Requirements: Bun. No database is needed.
+Requirements: Bun. No database is needed for the dashboard or browser-saved workspace. Extract `Devjoti_Datta_CampusFest_Source_Code.zip`, open the extracted `CampusFest_Growth_Center_Source` folder, then run:
 
 ```bash
 bun install
 bun dev
 ```
 
-Add `GEMINI_API_KEY` in **Project Settings → Secrets**. Do not put it in source or a `VITE_*` variable. Without the key, all analytics still work and the analyst says that setup is missing.
+The original JSON and Excel files are included at the local public paths used by the app, as well as in the test fixtures; their checksums match the assets on the live product. No download from the live app is needed.
+
+For the analyst in the hosted product, add `GEMINI_API_KEY` in **Project Settings → Secrets**. For a standalone local analyst call, copy `.env.example` to `.env`, add that key, and supply the two public `VITE_*` backend values listed there for the generated session middleware. Never put a private key in source or a `VITE_*` variable. Without AI configuration, the dashboard, planner, management tools, uploads, and tests still work; the analyst cannot answer until its setup is complete.
 
 ### Where data is stored
 

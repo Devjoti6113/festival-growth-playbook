@@ -70,3 +70,8 @@
 ## Letter shapes and edges
 - [x] Set a narrower font whose O reads like a zero: IBM Plex Sans Condensed replaces Mona Sans; verified tabular digits still align (0/1/4/9 columns identical width), the funnel and metric columns still share edges at 951px, and all 58 tests pass.
 - [x] Make edges render smooth: text is antialiased (font-smoothing) and chart bars now have rounded ends (horizontal bars on Overview, daily bars on the campaign page); verified in light and dark at 951px and 1280px with no clipping.
+- [x] Restore Mona Sans as the final font after the narrow-font trial.
+
+## Source-code submission
+- [x] Package the complete source, tests, original workbook/data and setup instructions without secrets, dependencies, build output or repository history.
+- [x] Add the source-code zip to a new version of the submittable package and verify both archives; the extracted source passes all 58 tests and the independent data audit.
