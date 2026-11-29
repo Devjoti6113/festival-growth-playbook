@@ -75,3 +75,10 @@
 ## Source-code submission
 - [x] Package the complete source, tests, original workbook/data and setup instructions without secrets, dependencies, build output or repository history.
 - [x] Add the source-code zip to a new version of the submittable package and verify both archives; the extracted source passes all 58 tests and the independent data audit.
+
+## Two bug fixes (requested, never reached disk — applying now)
+- [ ] Correct the starter-task fact: "Paid Social has the highest cost per attendee in 2025" is false (Creator Partners ₹337.14 is highest, Paid Social ₹273.53 second); use the agreed wording and re-check every other seeded factual claim against the original data.
+- [ ] Stop past due dates: prompt rule using today's real date passed from the browser, code enforcement in propose_task (missing/unparseable/earlier than today → today + 7 days) with a "Due date adjusted to a future date" line on the card, and the new-task form rejecting a past date (editing an old task stays allowed); add vitest tests for both rules.
+
+## GitHub connection
+- [ ] Connect the user's GitHub so edits there reach the app: explain that the repository link is made in Project settings → Git (the agent cannot connect it), and that pushes to the synced branch come into the app automatically while the published link updates on publish.
