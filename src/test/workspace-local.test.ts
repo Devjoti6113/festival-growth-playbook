@@ -70,7 +70,7 @@ describe("browser-only workspace", () => {
   it("adds the three starter tasks once, so a deleted one stays deleted", async () => {
     const first = await readTasks();
     expect(first).toHaveLength(3);
-    expect(first.map((t) => t.due_date)).toEqual(["2026-02-10", "2026-02-20", "2026-03-25"]);
+    expect(first.map((t) => t.due_date)).toEqual(STARTER_TASKS.map((t) => t.due_date));
     await deleteTask(first[0]!.id);
     reload();
     const second = await readTasks();

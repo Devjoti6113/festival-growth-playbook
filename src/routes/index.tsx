@@ -5,6 +5,10 @@ import { useData } from "@/lib/store";
 import { weeklySeries } from "@/lib/metrics";
 import { inr, int, pct, fmtDate } from "@/lib/format";
 import { FlagBadge, PageHeader, Panel, Stat, Tag } from "@/components/app/bits";
+import { buildAlerts, type Alert } from "@/lib/alerts";
+import { askAnalyst, todayLocal } from "@/lib/dates";
+import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,7 +27,8 @@ export const Route = createFileRoute("/")({
 const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 6, fontSize: 12 };
 
 function Overview() {
-  const { snapshot: s, dataset, asOf, plan } = useData();
+  const { snapshot: s, dataset, asOf, plan, tasks, thresholds } = useData();
+  const alerts = useMemo(() => { try { return buildAlerts(s, tasks, thresholds, todayLocal()); } catch { return [] as Alert[]; } }, [s, tasks, thresholds]);
   const weeks = useMemo(() => weeklySeries(dataset, asOf), [dataset, asOf]);
   const t = s.totals;
   const funnel = [
@@ -62,6 +67,28 @@ function Overview() {
       <PageHeader eyebrow={`${s.eventName} · as of ${fmtDate(asOf)}`} title="Attendee growth overview">
         <Tag tone="primary">{s.target?.target_version ?? "No target"}</Tag>
       </PageHeader>
+
+      {alerts.length > 0 && <Panel title="What needs attention" subtitle="Generated from the current data, thresholds and tasks. Each alert links to the next step." className="@container">
+        <ul className="space-y-2">
+          {alerts.map((a) => {
+            const Icon = a.level === "high" ? OctagonAlert : a.level === "medium" ? AlertTriangle : Info;
+            return (
+              <li key={a.id} className="flex flex-col gap-2 rounded-md border border-border p-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
+                <div className="flex min-w-0 gap-2.5">
+                  <Icon className={a.level === "high" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : a.level === "medium" ? "mt-0.5 h-4 w-4 shrink-0 text-warning" : "mt-0.5 h-4 w-4 shrink-0 text-info"} />
+                  <div className="min-w-0"><div className="text-sm font-medium">{a.title}</div><div className="text-xs text-muted-foreground">{a.detail}</div></div>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {a.actions.map((x) => x.kind === "campaign" ? <Link key={x.label} to="/campaigns/$id" params={{ id: x.campaignId }}><Button size="sm" variant="secondary">{x.label}</Button></Link>
+                    : x.kind === "tasks" ? <Link key={x.label} to="/tasks"><Button size="sm" variant="secondary">{x.label}</Button></Link>
+                    : x.kind === "data" ? <Link key={x.label} to="/data"><Button size="sm" variant="secondary">{x.label}</Button></Link>
+                    : <Button key={x.label} size="sm" variant="secondary" onClick={() => askAnalyst(x.question)}>{x.label}</Button>)}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>}
 
       <div className="overview-stats grid gap-4">
         <Stat label="Unique attendees" value={int(g.attended.actual)} sub={<>Goal {int(g.attended.goal)} · {pct(g.attended.pct, 0)} · incl. {int(s.walkIns)} walk-ins</>} tone={g.attended.pct !== null && g.attended.pct >= 1 ? "good" : undefined} progress={g.attended.pct} />

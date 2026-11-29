@@ -24,7 +24,7 @@ describe("Excel upload validation", () => {
   it("rejects a workbook missing required worksheets before replacement", () => {
     const parsed = buildDataset({ event: [{ event_name: "Incomplete" }] });
     expect(parsed.dataset).toBeNull();
-    expect(parsed.issues.some((i) => i.message === "Worksheet not found")).toBe(true);
+    expect(parsed.issues.some((i) => /^Worksheet .* not found$/.test(i.message))).toBe(true);
   });
 
   it("rejects non-numeric spend with its worksheet and source row", () => {
@@ -35,7 +35,7 @@ describe("Excel upload validation", () => {
     };
     const parsed = buildDataset(raw);
     expect(parsed.dataset).toBeNull();
-    expect(parsed.issues).toContainEqual({ sheet: "Daily Marketing", row: 2, message: "marketing_spend_inr is not a number" });
+    expect(parsed.issues).toContainEqual({ sheet: "Daily Marketing", row: 2, column: "marketing_spend_inr", value: "not a number", message: "marketing_spend_inr: 'not a number' is not a number" });
   });
 
   it("normalizes Excel serial timestamps without a timezone shift", () => {

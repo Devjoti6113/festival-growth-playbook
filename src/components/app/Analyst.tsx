@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, type ComponentType } from "react";
+import { useMemo, useRef, useState, useEffect, type ComponentType } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -16,6 +16,10 @@ import { analystDataRevision, compactAnalystItems, contextFromTranscript, readAn
 import { briefForModel, briefHeadline, buildBrief, changeNote, describeChange, diffBriefs, type Fact } from "@/lib/analyst-brief";
 import { describeToolCall, summariseSteps, WORKSPACE_SOURCES } from "@/lib/analyst-activity";
 import { auditAnswer, auditPasses, campaignsIn, challengeNote, collectEvidence, describeAudit, profileQuestion, revisionRequest, type AnswerAudit } from "@/lib/analyst-rigor";
+import { addDays, ASK_ANALYST_EVENT, todayLocal } from "@/lib/dates";
+import { fmtDate } from "@/lib/format";
+import type { Snapshot } from "@/lib/metrics";
+import type { Dataset } from "@/lib/data/types";
 
 type ToolUse = { name: string; args: string; result: string };
 type Proposal = { id: string; task: ProposedTask; state: "pending" | "created" | "discarded" };
@@ -23,13 +27,22 @@ type Msg = AnalystMessage;
 type Item = Record<string, unknown>;
 type Live = { doing: string; steps: ActivityStep[]; startedAt: number };
 
-const SUGGESTIONS = [
-  "Which campaigns should we scale, change or stop, and why?",
-  "Where is the biggest drop-off in the funnel?",
-  "Were we on track for the registration goal on 20 March 2025?",
-  "If we move ₹30,000 from Paid Social to Student Referrals, what happens to the 2026 plan?",
-  "How many attendees came from Instagram influencers in Koramangala?",
-];
+/** Starter questions built from the current data, so they stay answerable after any upload. */
+export function buildSuggestions(snapshot: Snapshot, dataset: Dataset): string[] {
+  const out = ["Which campaigns should we scale, change or stop, and why?", "Where is the biggest drop-off in the funnel?"];
+  const stop = snapshot.campaigns.find((c) => c.flag === "stop");
+  if (stop) out.push(`Why is ${stop.campaign_name} flagged Stop, and where should its budget go instead?`);
+  const { history_end } = dataset.event;
+  // One month before the end of the record (20 March for the original 2025 workbook).
+  const mid = /^\d{4}-\d{2}-\d{2}$/.test(history_end) ? fmtDate(addDays(history_end, -31)) : null;
+  if (mid && mid !== "—") out.push(`Were we on track for the registration goal on ${mid}?`);
+  const ranked = [...snapshot.campaigns].filter((c) => c.rates.costPerAttendee !== null && c.funnel.spend > 0).sort((a, b) => b.rates.costPerAttendee! - a.rates.costPerAttendee!);
+  const worst = ranked[0], best = ranked[ranked.length - 1];
+  const planYear = (Number(history_end.slice(0, 4)) || 2025) + 1;
+  if (worst && best && worst !== best) out.push(`If we move ₹30,000 from ${worst.campaign_name} to ${best.campaign_name}, what happens to the ${planYear} plan?`);
+  out.push("How many attendees came from Instagram influencers in Koramangala?");
+  return out.slice(0, 5);
+}
 
 /** Rounds allowed for one answer: lookups, calculations and at most one correction. */
 const MAX_ROUNDS = 8;
@@ -79,10 +92,17 @@ function Seconds({ since }: { since: number }) {
 
 export function Analyst({ visible = true }: { visible?: boolean }) {
   const data = useData();
+  const suggestions = useMemo(() => { try { return buildSuggestions(data.snapshot, data.dataset); } catch { return ["Which campaigns should we scale, change or stop, and why?", "Where is the biggest drop-off in the funnel?"]; } }, [data.snapshot, data.dataset]);
   const step = useServerFn(analystStep);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [input, setInput] = useState("");
+  // Other screens can hand the analyst a question; it is placed in the box for the user to review and send.
+  useEffect(() => {
+    const onAsk = (e: Event) => { const q = (e as CustomEvent<string>).detail; if (typeof q === "string") setInput(q); };
+    window.addEventListener(ASK_ANALYST_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ANALYST_EVENT, onAsk);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState<Live | null>(null);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -145,7 +165,7 @@ export function Analyst({ visible = true }: { visible?: boolean }) {
     const proposals: Proposal[] = [];
     const finish = (message: Msg) => { setItems(conv); setMsgs([...transcript, { ...message, steps: [...steps], elapsedMs: Date.now() - startedAt }]); };
     try {
-      const ctx = { dataset: data.dataset, thresholds: data.thresholds, plan: data.plan, tasks: data.tasks, asOf: data.asOf };
+      const ctx = { dataset: data.dataset, thresholds: data.thresholds, plan: data.plan, tasks: data.tasks, asOf: data.asOf, today: todayLocal() };
       const facts = buildBrief({ ...ctx, changedSheets: data.overridden.map((o) => SHEET_LABELS[o.sheet] ?? o.sheet) });
       const revision = await analystDataRevision(ctx);
       log("prepare", "Read the workspace", `${WORKSPACE_SOURCES}\nFound: ${briefHeadline(facts)}`);
@@ -189,7 +209,7 @@ export function Analyst({ visible = true }: { visible?: boolean }) {
       let readSoFar: string[] = [];
       for (let round = 0; round < MAX_ROUNDS; round++) {
         doing(rejected ? "Rewriting the answer with the corrections" : round === 0 ? "Thinking about your question" : readSoFar.length ? `Reasoning over ${readSoFar.join(", ")}` : "Reasoning over the results");
-        const res = await step({ data: { items: conv, asOf: data.asOf, brief, ...(lastModel.current ? { model: lastModel.current } : {}) } });
+        const res = await step({ data: { items: conv, asOf: data.asOf, today: todayLocal(), brief, ...(lastModel.current ? { model: lastModel.current } : {}) } });
         if (res.error) {
           if (!rejected) { log("error", "The AI service did not answer", res.error); finish({ role: "assistant", text: res.error, error: true }); return; }
           // The correction could not be fetched: show the draft, with what the check found.
@@ -287,7 +307,7 @@ export function Analyst({ visible = true }: { visible?: boolean }) {
         {msgs.length === 0 && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">Every figure in an answer is checked against the data loaded in this app before you see it. Try:</p>
-            {SUGGESTIONS.map((s) => (
+            {suggestions.map((s) => (
               <button key={s} onClick={() => ask(s)} className="block w-full rounded-md border border-border bg-card/60 px-3 py-2 text-left text-xs hover:border-primary/50">{s}</button>
             ))}
           </div>
@@ -343,6 +363,7 @@ export function Analyst({ visible = true }: { visible?: boolean }) {
                   <div className="font-semibold">{p.task.title}</div>
                   <div className="mt-1 text-muted-foreground">{p.task.description}</div>
                   <div className="mt-1 text-muted-foreground">Owner: {p.task.owner ?? "—"} · Due: {p.task.due_date ?? "—"} · Priority: {p.task.priority}{p.task.campaign_id ? ` · ${p.task.campaign_id}` : ""}</div>
+                  {p.task.due_date_adjusted ? <div className="mt-1 text-warning">Due date adjusted to a future date</div> : null}
                   {p.state === "pending" ? (
                     <div className="mt-2 flex gap-2">
                       <Button size="sm" onClick={() => decide(i, p.id, true)}><Check className="h-3 w-3" /> Confirm</Button>

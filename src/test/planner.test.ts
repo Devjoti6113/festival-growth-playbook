@@ -33,7 +33,7 @@ describe("2026 planning model", () => {
   });
 
   it("never allocates a negative amount when minimum test allocations exceed a small budget", () => {
-    const p = runPlan(snapshot, { ...DEFAULT_PLAN, budget: 1000, ideas: { ...DEFAULT_PLAN.ideas, remindersBudget: 0, clubPassesBudget: 0, referralBudget: 0, winbackBudget: 0 } });
+    const p = runPlan(snapshot, { ...DEFAULT_PLAN, budget: 1000, budgetMode: 1, ideas: { ...DEFAULT_PLAN.ideas, remindersBudget: 0, clubPassesBudget: 0, referralBudget: 0, winbackBudget: 0 } });
     expect(p.base.spend).toBeCloseTo(1000, 5);
     expect(p.base.campaigns.every((c) => c.spend >= 0)).toBe(true);
   });

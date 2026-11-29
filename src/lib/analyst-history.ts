@@ -35,6 +35,7 @@ const messageSchema = z.object({
     task: z.object({
       title: z.string(), description: z.string(), priority: z.string(),
       campaign_id: z.string().nullable(), owner: z.string().nullable(), due_date: z.string().nullable(),
+      due_date_adjusted: z.boolean().optional(),
     }),
   })).optional(),
   error: z.boolean().optional(),

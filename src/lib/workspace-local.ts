@@ -1,3 +1,4 @@
+import { addDays, todayLocal } from "./dates";
 import { SHEET_KEYS, type SheetKey } from "./data/types";
 
 // The workspace (sheet edits, planner settings, tasks) belongs to the visitor's own browser.
@@ -35,26 +36,28 @@ const STARTER_KEY = "starter-tasks";
 
 // Every browser starts with the same three example actions; they are added once, so a
 // visitor who deletes one does not get it back on the next visit.
+// Deadlines are set relative to the visitor's first visit so the examples are never already overdue.
+const starterDue = (days: number) => addDays(todayLocal(), days);
 export const STARTER_TASKS: Task[] = [
   {
     id: "5a97a3c9-6093-4266-8c76-23c24d89eeb5",
     title: "Shift 20% of Paid Social budget to Student Referrals",
-    description: "Paid Social has the highest cost per attendee in 2025. Move budget in two steps and watch referral cost per attendee weekly.",
-    campaign_id: "C02", owner: "Arjun Verma", due_date: "2026-02-10", status: "todo", priority: "high", source: "manual",
+    description: "Paid Social had the largest spend in 2025 (₹93,000) and the second-highest cost per attendee (₹274, 50% show-up); Student Referrals delivered attendees at ₹69. Move budget in two steps and watch referral cost per attendee weekly.",
+    campaign_id: "C02", owner: "Arjun Verma", due_date: starterDue(14), status: "todo", priority: "high", source: "manual",
     created_at: "2026-11-25T05:02:27.656Z", updated_at: "2026-11-25T05:02:27.656Z",
   },
   {
     id: "32963fe0-5f0c-47cb-bc2d-040ae31e5f21",
     title: "Sign 10 Bengaluru college clubs for group passes",
-    description: "College Partnerships had the lowest cost per attendee among large campaigns. Target clubs at Christ, PES, RV, BMS and Jain.",
-    campaign_id: "C04", owner: "Meera Iyer", due_date: "2026-02-20", status: "in_progress", priority: "high", source: "manual",
+    description: "College Partnerships delivered 385 attendees (second only to Campus Ambassadors) at ₹81 each, with the highest show-up of any campaign (85.6%). Candidate clubs (to be validated, not in the data): Christ, PES, RV, BMS and Jain.",
+    campaign_id: "C04", owner: "Meera Iyer", due_date: starterDue(21), status: "in_progress", priority: "high", source: "manual",
     created_at: "2026-11-25T05:02:27.656Z", updated_at: "2026-11-25T05:02:27.656Z",
   },
   {
     id: "3a470f91-f7d2-4d7b-be9f-3231bc9c00ad",
     title: "Set up 3-step reminder sequence for confirmed registrants",
     description: "Reduce no-shows: reminder 7 days, 1 day and morning of event, each with QR ticket.",
-    campaign_id: null, owner: "Nisha Rao", due_date: "2026-03-25", status: "todo", priority: "medium", source: "manual",
+    campaign_id: null, owner: "Nisha Rao", due_date: starterDue(30), status: "todo", priority: "medium", source: "manual",
     created_at: "2026-11-25T05:02:27.656Z", updated_at: "2026-11-25T05:02:27.656Z",
   },
 ];

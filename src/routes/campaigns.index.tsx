@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { downloadCsv } from "@/lib/csv";
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Download, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useData } from "@/lib/store";
 import { inr, int, pct } from "@/lib/format";
@@ -45,6 +46,10 @@ function Campaigns() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Measure & decide" title="Campaigns">
+        <Button size="sm" variant="secondary" onClick={() => downloadCsv(`campaigns_as_of_${s.asOf}.csv`, [
+          ["campaign_id", "campaign", "channel", "spend_inr", "identified", "registered", "attended", "show_up", "cost_per_registration_inr", "cost_per_attendee_inr", "decision", "reason"],
+          ...rows.map((c) => [c.campaign_id, c.campaign_name, c.channel, c.funnel.spend, c.funnel.identified, c.funnel.registered, c.funnel.attended, c.rates.showUp === null ? null : Number(c.rates.showUp.toFixed(4)), c.rates.costPerRegistration === null ? null : Math.round(c.rates.costPerRegistration * 100) / 100, c.rates.costPerAttendee === null ? null : Math.round(c.rates.costPerAttendee * 100) / 100, c.flag, c.flagReason]),
+        ])}><Download className="h-4 w-4" /> CSV</Button>
         <CampaignEditor trigger={<Button size="sm"><Plus className="h-4 w-4" /> New campaign</Button>} />
       </PageHeader>
 

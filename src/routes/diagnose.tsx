@@ -38,6 +38,9 @@ function Diagnose() {
     ["Check-ins with unknown / missing person", q.checkinsWithoutPerson],
     ["Negative spend rows (vendor credits)", q.negativeSpendRows],
   ] as const;
+  const unknownSpendNote = q.unknownCampaignIds.length
+    ? `Unknown campaign ${q.unknownCampaignIds.slice(0, 5).join(", ")} — ${inr(q.unknownCampaignSpend)} spend is counted in totals but under no campaign. Add it to the Campaigns sheet or correct the campaign_id.`
+    : null;
 
   return (
     <div className="space-y-6">
@@ -82,6 +85,7 @@ function Diagnose() {
         <Panel title="Data-quality ledger" subtitle="These records are cleaned or excluded before any KPI, plan or analyst answer is calculated.">
           <div className="grid gap-2 @xl:grid-cols-2">
             {quality.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 rounded border border-border bg-muted/30 px-3 py-2 text-xs"><span className="text-muted-foreground">{label}</span><span className="num text-base">{int(value)}</span></div>)}
+            {unknownSpendNote && <p role="alert" className="rounded border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">{unknownSpendNote}</p>}
           </div>
           <p className="mt-3 text-xs text-muted-foreground">Vendor credits total {inr(q.negativeSpendTotal)} and remain in net spend. Verified admissions on non-event days and non-external people never enter the attendee count.</p>
         </Panel>

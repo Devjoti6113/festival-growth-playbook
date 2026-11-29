@@ -139,6 +139,9 @@ export type DataQuality = {
   walkInAttendees: number;
   checkinsWithoutPerson: number;
   checkinsOutsideEvent: number;
+  /** Daily Marketing spend on campaign IDs that are not in the Campaigns sheet (counted in totals, under no campaign). */
+  unknownCampaignSpend: number;
+  unknownCampaignIds: string[];
 };
 
 const div = (a: number, b: number) => (b > 0 ? a / b : null);
@@ -204,9 +207,11 @@ export function computeSnapshot(ds: Dataset, asOfInput?: string, thresholds: Thr
   const bucket = (id: string | null | undefined) => (id && known.has(id) ? id : UNATTRIBUTED);
   const F = (id: string | null | undefined) => byC.get(bucket(id))!;
 
-  let negRows = 0, negTotal = 0;
+  let negRows = 0, negTotal = 0, unknownSpend = 0;
+  const unknownIds = new Set<string>();
   for (const d of daily.rows) {
     if (d.activity_date > asOf) continue;
+    if (d.campaign_id && !known.has(d.campaign_id)) { unknownIds.add(d.campaign_id); unknownSpend += d.marketing_spend_inr; }
     const f = F(d.campaign_id);
     f.impressions += d.impressions; f.clicks += d.clicks; f.sessions += d.landing_page_sessions;
     f.registrationStarts += d.registration_starts; f.spend += d.marketing_spend_inr;
@@ -327,6 +332,7 @@ export function computeSnapshot(ds: Dataset, asOfInput?: string, thresholds: Thr
       checkinsNonExternal: nonExtChk, repeatAdmissions: verifiedAdmissions - attended.size,
       negativeSpendRows: negRows, negativeSpendTotal: negTotal, walkInAttendees: walkIns, checkinsWithoutPerson: noPerson,
       checkinsOutsideEvent: outsideEvent,
+      unknownCampaignSpend: unknownSpend, unknownCampaignIds: [...unknownIds].sort(),
     },
   };
 }

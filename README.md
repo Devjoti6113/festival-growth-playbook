@@ -3,7 +3,7 @@
 - **Author:** Devjoti Datta
 - **City:** Bengaluru
 - **Historical dataset:** CampusFest 2025, 15 January–20 April 2025
-- **2026 planning budget:** ₹3,00,000, equal to the revised 2025 plan
+- **2026 planning budget:** ₹3,00,000, equal to the revised 2025 plan (the Planner reads it from the workbook's latest target, so an uploaded workbook with a different budget is planned with that budget)
 - **Working product:** https://festival-growth-playbook.lovable.app (no login required)
 
 ## Submission contents
@@ -21,14 +21,14 @@ Uploads, sheet edits, planner settings, tasks, and the analyst conversation are 
 
 | Screen | What a user can do |
 |---|---|
-| **Overview** | Select an as-of date; see targets versus actuals, full funnel, weekly pace, event-day visitors, campaign shares, and pre-event projection. |
+| **Overview** | Select an as-of date; see a **What needs attention** panel (Stop-threshold campaigns, goal gaps, weak show-up, overdue tasks, unknown campaign IDs, each with *Open campaign*, *Open tasks* or *Ask analyst*), targets versus actuals, full funnel, weekly pace, event-day visitors, campaign shares, and pre-event projection. |
 | **Campaigns** | Compare seven campaigns, sort KPIs, edit Scale/Change/Stop thresholds, create/edit campaigns, and open campaign details. |
 | **Campaign detail** | Inspect weekly trends and bottlenecks; add, edit, or delete daily marketing records; manage linked tasks. |
 | **Diagnose** | Find each campaign's weakest stage versus blended conversion; inspect no-shows, cancellations, opt-outs, recent changes, and data-quality exclusions. |
-| **2026 Planner** | Change budget, response curves, scale limits, idea assumptions, and 3,000–5,000/day venue capacity; save the model and inspect actual allocations. |
+| **Planner** | Use the workbook budget or type a custom one; change response curves, scale limits, idea assumptions, and 3,000–5,000/day venue capacity; save the model and inspect actual allocations. |
 | **Strategy** | See observed audience pools, five ranked bets, model contributions, resources, tests, KPIs, risks, and Scale/Change/Stop rules; send a test to Tasks. |
-| **Tasks** | Create/edit/delete actions (kept after refresh) with owner, deadline, priority, status, and linked campaign. Analyst proposals appear only after confirmation. |
-| **Data** | Validate and preview an Excel replacement before saving; edit any sheet as validated JSON; see metric impacts; inspect overrides; restore original data. |
+| **Tasks** | Create/edit/delete actions (kept after refresh) with owner, deadline, priority, status, and linked campaign; filter by status, owner or *Overdue*; sort by deadline, priority or newest; export CSV. Analyst proposals appear only after confirmation, and deadlines are always today or later. |
+| **Data** | Reviewer guide; download the original workbook or a blank template; upload a replacement and see blocking errors and warnings (sheet, row, column, value) plus a before → after table of headline numbers and row counts before saving; edit any sheet as validated JSON; restore original data. |
 | **AI Growth Analyst** | Ask data questions and follow-ups, inspect tool calls and arithmetic, run planning what-ifs, and confirm proposed tasks. |
 
 ### One complete tested workflow
@@ -118,7 +118,9 @@ Observed audience groups used on Slide 1:
 
 ### Explicit assumptions, not observed facts
 
-- Budget = **₹3,00,000**.
+- Budget = **₹3,00,000** (read from the workbook's latest target; a typed custom budget overrides it until *Use workbook budget* is clicked).
+- **Before any verified check-in** (pre-event data), each campaign's attendees are projected as registered × the editable pre-event show-up assumption (69%), flags are re-judged on that projected cost per attendee, and every planner, strategy and analyst output is labelled *projected*. With the original data this mode is never used.
+- If College Partnerships or Student Referrals is missing or renamed, the club and referral ideas use the cheapest campaign whose name or channel matches (partner/college/club or referral/invite), otherwise the blended cost per attendee; the idea's basis text states which.
 - Campaign response: `attendees = 2025 attendees × (2026 spend ÷ 2025 spend)^elasticity`.
 - Base elasticity = **0.50**; stretch elasticity = **0.70**. These encode diminishing returns; they are not causal estimates.
 - Minimum test allocation = **0.30 ×** 2025 campaign spend; maximum scale = **2.50 ×**.
@@ -246,10 +248,12 @@ The PDF generator calls `scripts/export_submission_data.ts`, so the deck uses th
 
 ### Data updates
 
-1. Download the original Excel file.
-2. Change rows while preserving required worksheets/columns.
-3. Upload on **Data**. Files over 15 MB or sheets over 50,000 rows are rejected; missing sheets/columns and invalid numbers block replacement.
-4. Review row counts and attendee/registration/spend impacts.
+1. Download the original Excel file, or **Download blank template** (every sheet, required/optional columns, one linked example row and a field guide).
+2. Change rows. Sheet and column names are matched ignoring case, spaces and hyphens ("Campaign ID" = `campaign_id`, "Checkins" = "Check-ins"); column order does not matter; extra sheets and blank rows are ignored.
+3. Upload on **Data**. Accepted dates: Excel dates, `YYYY-MM-DD`, `DD/MM/YYYY` (Indian order), `DD-MM-YYYY`, `12 Apr 2025`, `Apr 12, 2025`, with optional times (`18:30`, `6:30 pm`). Amounts may be `1,200` or `₹1,200`.
+   - **Blocking errors** (nothing is saved): missing sheet or required column, a non-numeric number, an unreadable or blank required date, a blank ID, duplicate campaign IDs, event end before start, non-Excel files. Each names the sheet, row, column and value.
+   - **Warnings** (can still save): spend on campaign IDs missing from Campaigns (shown with its amount, also in Diagnose and Overview), people missing from People, negative counts, check-ins outside event days, repeated IDs, and an empty Check-ins sheet.
+4. Review the before → after table (attendees, registrations, spend, cost per attendee, base and stretch targets) and row counts.
 5. Confirm replacement. All nine sheets are saved to browser storage in one all-or-nothing step.
 6. Verify any screen or ask the analyst.
 7. Reset to restore the bundled original.
@@ -277,7 +281,26 @@ No external strategy template was used. No AI provider output is treated as a so
 
 ## 11. Verification evidence
 
-- **58 automated tests passed** across nine files: original baseline, as-of target switch, exact duplicate/repeat scans, external/internal/test exclusion, denied/pending/unverified scans, non-event-day scans, latest status, spend edits, planner response to changed data, small-budget allocation, unspent scale caps, STOP allocation, capacity monotonicity, five ranked bets, original Excel round-trip, invalid workbook rejection, arithmetic safety, unsupported dates, task confirmation, chat surviving refresh, layout preferences, the analyst evidence check (made-up figures, omitted campaigns), change detection, and browser storage (edits survive reload, a new browser starts from the original, reset keeps tasks and settings, invalid sheets and tasks are rejected, damaged records are skipped).
+**Upload robustness (29 November 2026).** 22 synthetic variants of the original workbook are built in code and tested in `src/test/upload-robustness.test.ts`, and the same files were uploaded through the browser:
+
+| Variant | Result |
+|---|---|
+| Original | 2,050 / 2,800 / ₹2,74,000; base 2,434; stretch 3,201 |
+| Title-case headers; DD/MM/YYYY and "12 Apr 2025 6:30 pm" dates; UPPERCASE statuses; "₹1,200" amounts; renamed, reordered and extra sheets; blank rows; missing optional columns | Same totals as original |
+| All dates +1 year (2026 event) | Same totals, as-of moves to 2026 |
+| New campaign C08 | Appears everywhere |
+| College Partnerships + Student Referrals removed | Ideas sized from closest match, basis stated |
+| Empty Check-ins | Projected plan (base 2,181, stretch 2,723), labelled |
+| ₹0-spend campaign | No NaN/Infinity anywhere |
+| Spend on unknown campaign C99 | Warning with amount; totals reconcile (₹2,79,000) |
+| Targets budget ₹5,00,000 | Planner plans ₹5,00,000 |
+| "n/a" in clicks; missing Targets sheet; blank event start; unreadable date; empty workbook, CSV text, random bytes | Rejected with sheet/row/column/value, no crash |
+| Blank template | Parses cleanly |
+
+Every page was also rendered in headless Chrome with the original data and after uploading the no-check-ins workbook: no `NaN`, `Infinity` or `undefined` text and zero console or page errors.
+
+
+- **98 automated tests passed** across 12 files (58 original + 40 added for upload robustness, date parsing, deadlines, alerts and CSV): original baseline, as-of target switch, exact duplicate/repeat scans, external/internal/test exclusion, denied/pending/unverified scans, non-event-day scans, latest status, spend edits, planner response to changed data, small-budget allocation, unspent scale caps, STOP allocation, capacity monotonicity, five ranked bets, original Excel round-trip, invalid workbook rejection, arithmetic safety, unsupported dates, task confirmation, chat surviving refresh, layout preferences, the analyst evidence check (made-up figures, omitted campaigns), change detection, and browser storage (edits survive reload, a new browser starts from the original, reset keeps tasks and settings, invalid sheets and tasks are rejected, damaged records are skipped).
 - **Independent Python cross-check passed:** a separate standard-library implementation reproduced 2,050 attendees, 125 walk-ins, 2,800 registrations, 3,625 identified people, 2,500 confirmed, ₹2,74,000 spend, and both event-day totals.
 - **TypeScript check passed. Preview build passed.**
 - **Live browser audit passed:** Overview values; 14/15 March target switch; Diagnose; Planner save/restore; five Strategy bets; task create/read/delete; changed Excel validation/save; Overview recalculation; analyst answer from changed spend; reset. **Zero console or page errors.**
@@ -294,3 +317,5 @@ No external strategy template was used. No AI provider output is treated as a so
 5. The original workbook lacks city-market size, college names, demographics, ticket/sponsor revenue, and causal holdouts. These cannot be established as facts from that workbook; the analyst can explore clearly labelled assumptions or simulated scenarios and explain what evidence would validate them.
 6. The model holds walk-ins constant and uses observed peak-day share for capacity; changed event-day patterns require recalculation from new check-ins.
 7. Reach equivalents use blended conversion rates and are not a guarantee of platform delivery.
+8. Slash dates are read as DD/MM/YYYY (Indian order). A US-style MM/DD/YYYY file will be misread where the day is 12 or less, and rejected where it is above 12; use YYYY-MM-DD or Excel dates to avoid ambiguity.
+9. Tasks saved in a browser before 29 November 2026 keep their earlier starter text; a new visitor gets the corrected starter tasks with deadlines relative to their first visit.

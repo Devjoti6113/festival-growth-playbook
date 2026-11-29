@@ -185,7 +185,9 @@ export function buildBrief(ctx: BriefInput): Fact[] {
   // 2026 planning model: always built on the full record, like the Planner screen.
   const full = s.asOf === event.history_end ? s : computeSnapshot(ctx.dataset, event.history_end, ctx.thresholds);
   const plan = runPlan(full, ctx.plan);
-  add("plan.budget", "2026 plan · budget", ctx.plan.budget, "inr", 2);
+  add("plan.budget", "2026 plan · budget", plan.budget, "inr", 2);
+  add("plan.budget_source", "2026 plan · budget source", plan.budgetSource, "text", 2);
+  add("plan.projected", "2026 plan · attendance projected from registrations × assumed show-up (no check-ins yet)", plan.projected ? "yes" : "no", "text", 2);
   add("plan.capacity_per_day", "2026 plan · venue capacity per day", ctx.plan.capacityPerDay, "count", 2);
   add("plan.same_mix_attendees", "2026 plan · same-mix attendees (model)", round(plan.sameMix.attendees, 0), "count", 2);
   add("plan.base_attendees", "2026 plan · base target (model, capped by venue)", round(plan.capacity.baseCapped, 0), "count", 2);

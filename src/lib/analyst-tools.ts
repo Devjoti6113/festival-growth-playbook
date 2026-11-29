@@ -2,6 +2,7 @@ import type { Dataset } from "./data/types";
 import { bottlenecks, computeSnapshot, weeklySeries, type Snapshot, type Thresholds } from "./metrics";
 import { capacitySweep, runPlan, type PlanSettings } from "./planner";
 import type { Task } from "./store";
+import { futureDueDate, todayLocal } from "./dates";
 
 /** Tool definitions shared by the server (sent to the model) and the browser (executed on current data). */
 export const ANALYST_TOOLS = [
@@ -63,7 +64,7 @@ export const ANALYST_TOOLS = [
         description: { type: "string", description: "What to do and the evidence behind it" },
         campaign_id: { type: ["string", "null"] },
         owner: { type: ["string", "null"] },
-        due_date: { type: ["string", "null"], description: "YYYY-MM-DD" },
+        due_date: { type: ["string", "null"], description: "YYYY-MM-DD; must be today's real date or later (the app moves past dates to today + 7 days)" },
         priority: { type: "string", enum: ["low", "medium", "high"] },
       },
       required: ["title", "description", "campaign_id", "owner", "due_date", "priority"],
@@ -72,8 +73,8 @@ export const ANALYST_TOOLS = [
   },
 ];
 
-export type ToolCtx = { dataset: Dataset; thresholds: Thresholds; plan: PlanSettings; tasks: Task[]; asOf: string };
-export type ProposedTask = { title: string; description: string; campaign_id: string | null; owner: string | null; due_date: string | null; priority: string };
+export type ToolCtx = { dataset: Dataset; thresholds: Thresholds; plan: PlanSettings; tasks: Task[]; asOf: string; /** Real calendar date (YYYY-MM-DD), used only for task deadlines. */ today?: string };
+export type ProposedTask = { title: string; description: string; campaign_id: string | null; owner: string | null; due_date: string | null; priority: string; due_date_adjusted?: boolean };
 
 const r = (n: number | null | undefined, d = 2) => (n === null || n === undefined || !Number.isFinite(n) ? null : Math.round(n * 10 ** d) / 10 ** d);
 
@@ -166,12 +167,12 @@ export function executeTool(name: string, args: Record<string, unknown>, ctx: To
     case "run_plan": {
       const s = computeSnapshot(ctx.dataset, ctx.dataset.event.history_end, ctx.thresholds);
       const p = { ...ctx.plan };
-      if (typeof args["budget"] === "number") p.budget = args["budget"] as number;
+      if (typeof args["budget"] === "number") { p.budget = args["budget"] as number; p.budgetMode = 1; }
       if (typeof args["capacity_per_day"] === "number") p.capacityPerDay = args["capacity_per_day"] as number;
       const res = runPlan(s, p);
       const out: Record<string, unknown> = {
         based_on: `full dataset to ${ctx.dataset.event.history_end}`,
-        assumptions: { budget: p.budget, capacity_per_day: p.capacityPerDay, elasticity_base: p.elasticityBase, elasticity_stretch: p.elasticityStretch, max_scale_vs_last_spend: p.maxScale, min_scale: p.minScale, show_up_assumption: p.showUpAssumption, show_up_assumption_usage: "Pre-event projection only; this full-history allocation model uses observed attendance and observed show-up for idea calculations.", ideas: p.ideas, curve: "attendees = last_attendees × (new_spend / last_spend)^elasticity — ASSUMPTION, not observed" },
+        assumptions: { budget: res.budget, budget_source: res.budgetSource, attendance_projected_from_registrations: res.projected, capacity_per_day: p.capacityPerDay, elasticity_base: p.elasticityBase, elasticity_stretch: p.elasticityStretch, max_scale_vs_last_spend: p.maxScale, min_scale: p.minScale, show_up_assumption: p.showUpAssumption, show_up_assumption_usage: "Pre-event projection only; this full-history allocation model uses observed attendance and observed show-up for idea calculations.", ideas: p.ideas, curve: "attendees = last_attendees × (new_spend / last_spend)^elasticity — ASSUMPTION, not observed" },
         same_mix_spend: r(res.sameMix.spend, 0), base_spend: r(res.base.spend, 0), stretch_spend: r(res.stretch.spend, 0),
         same_mix_attendees: r(res.sameMix.attendees, 0), base_attendees: r(res.base.attendees, 0), stretch_attendees: r(res.stretch.attendees, 0),
         walk_ins_held_constant: res.walkIns,
@@ -197,9 +198,13 @@ export function executeTool(name: string, args: Record<string, unknown>, ctx: To
       const p: ProposedTask = {
         title: String(args["title"] ?? "Untitled"), description: String(args["description"] ?? ""),
         campaign_id: (args["campaign_id"] as string | null) ?? null, owner: (args["owner"] as string | null) ?? null,
-        due_date: (args["due_date"] as string | null) ?? null, priority: String(args["priority"] ?? "medium"),
+        due_date: null, priority: String(args["priority"] ?? "medium"),
       };
-      return { result: { status: "awaiting_user_confirmation", note: "Shown to the user with Confirm / Discard buttons. Do not say it was created." }, proposal: p };
+      // Deadlines are enforced in code: a missing, invalid or past date becomes today + 7 days.
+      const due = futureDueDate(args["due_date"], ctx.today ?? todayLocal());
+      p.due_date = due.due_date;
+      if (due.adjusted) p.due_date_adjusted = true;
+      return { result: { status: "awaiting_user_confirmation", note: "Shown to the user with Confirm / Discard buttons. Do not say it was created.", due_date: p.due_date, ...(p.due_date_adjusted ? { due_date_note: "The requested due date was in the past or invalid, so it was moved to 7 days from today." } : {}) }, proposal: p };
     }
     default:
       return { result: { error: `Unknown tool ${name}` } };

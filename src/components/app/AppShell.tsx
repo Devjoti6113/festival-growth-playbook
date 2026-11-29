@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ASK_ANALYST_EVENT } from "@/lib/dates";
 import { Link } from "@tanstack/react-router";
 import { BarChart3, Bot, ClipboardList, Database, Flame, Gauge, Lightbulb, Megaphone, Stethoscope, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useData } from "@/lib/store";
@@ -13,7 +14,7 @@ const NAV = [
   { to: "/", label: "Overview", icon: Gauge },
   { to: "/campaigns", label: "Campaigns", icon: Megaphone },
   { to: "/diagnose", label: "Diagnose", icon: Stethoscope },
-  { to: "/planner", label: "2026 Planner", icon: BarChart3 },
+  { to: "/planner", label: "Planner", icon: BarChart3 },
   { to: "/strategy", label: "Strategy", icon: Lightbulb },
   { to: "/tasks", label: "Tasks", icon: ClipboardList },
   { to: "/data", label: "Data", icon: Database },
@@ -34,6 +35,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const analystRef = useRef<HTMLElement>(null);
   const revealAnalyst = useRef(false);
   const openAnalyst = useCallback(() => setOpen(true), []);
+  useEffect(() => {
+    const onAsk = () => { revealAnalyst.current = true; setOpen(true); };
+    window.addEventListener(ASK_ANALYST_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ANALYST_EVENT, onAsk);
+  }, []);
   const update = useCallback((patch: Partial<WorkspacePreferences>) => setPreferences((current) => ({ ...current, ...patch })), [setPreferences]);
   const collapsed = preferences.collapsed;
 

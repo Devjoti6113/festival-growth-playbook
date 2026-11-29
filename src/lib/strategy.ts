@@ -59,7 +59,7 @@ export function buildStrategy(s: Snapshot, p: PlanSettings, th: Thresholds): { p
       risk: "Diminishing returns and audience overlap; the response curve is an assumption.", confidence: 5, speed: 5,
     },
     {
-      key: "clubs", name: clubs?.name ?? "Bengaluru college-club group passes",
+      key: "clubs", name: clubs?.name ?? "College-club group passes",
       concept: "Club-led group passes with a coordinator dashboard and attendance-based reward.",
       why: clubs?.basis ?? "No College Partnerships baseline is available.", contribution: clubs?.attendees ?? 0, budget: clubs?.budget ?? p.ideas.clubPassesBudget,
       resources: "Partnerships owner + campus coordinators", timeline: "Pilot in weeks 1–2; expand in weeks 3–5",
